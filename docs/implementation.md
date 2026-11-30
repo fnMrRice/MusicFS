@@ -14,7 +14,7 @@ Server 当前范围包括本地/NCM 播放、识别、媒体与受限写回、�
 
 桌面端采用 Rust 原生界面，使用 egui/eframe 维护窗口，接入 `nativeHttp` 并通过本机设备播放。迷你播放器和歌词窗口共用原生播放时钟。曲库、收藏和歌单使用逻辑曲目 ID，可跟随默认来源或固定一个版本。桌面端支持按来源搜索、检查重复录音、合并专辑曲目，以及在本机系统凭据库保存当前登录。音乐源、插件、播放处理和声道输出可在原生设置页管理。[桌面实现方案](../client/docs/implementation.md) · [桌面验收记录](../client/docs/validation/desktop.md)。
 
-本地文件读取和 NAS文件读取已接入目录来源，可列出及读取授权范围内的文件。统一的 NAS 插件已通过 SMB 2/3、NFSv3/TCP 回环协议测试，实体 NAS 仍待验收。B 站已接入部分公开内容，HTTP(S) 资源获取及现有在线来源的迁移仍在规划。[NAS / Bilibili 插件实施计划](../server/docs/design/nas-bilibili.md)
+目录来源已接入本地、NAS、HTTP(S)、FTP 和 WebDAV 资源获取。FTP、WebDAV 可以浏览授权目录，HTTP(S) 可读取指定文件。网易云和 Bilibili 来源的音频读取使用 HTTP 插件。SMB、NFS 已通过回环协议测试，实体 NAS 仍待验收。[部署配置](../server/docs/plugins/plugin-configuration.md#服务端可读位置) · [NAS / Bilibili 插件实施计划](../server/docs/design/nas-bilibili.md)
 
 Server 已确定使用 Go。源码采用用户指定布局：各实现仓库的 `src/` 放源码，`src/app/` 放程序入口，其余模块按职责放在 `src/` 下；`tests/` 集中放测试。这是项目选择的布局，不声称它是 Go 唯一标准。语言和工具仍遵循 Go module、包导入、测试发现等规则。
 
