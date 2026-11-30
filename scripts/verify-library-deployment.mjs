@@ -1,3 +1,4 @@
+import { deploymentToken } from './deployment-token.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,7 +14,7 @@ const output = join(root, 'web/test-results/deployed-library');
 const { chromium } = createRequire(join(root, 'web/package.json'))('@playwright/test');
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const plugin = 'musicfs.plugin.matching.standard';
-const token = process.env.MUSICFS_ADMIN_TOKEN || readFileSync(join(deployment, 'configs/admin-token.txt'), 'utf8').trim();
+const token = deploymentToken(deployment);
 let child, browser, context, session;
 mkdirSync(output, { recursive: true });
 
@@ -44,7 +45,7 @@ async function allTracks(grouped) {
 try {
   if (!await ready()) {
     child = spawn(join(deployment, 'bin/musicfs.exe'), ['serve', '--config', join(deployment, 'configs/server.yaml')], {
-      cwd: deployment, env: { ...process.env, MUSICFS_ADMIN_TOKEN: token }, windowsHide: true,
+      cwd: deployment, env: { ...process.env, MUSICFS_ACCESS_TOKEN: token }, windowsHide: true,
       stdio: ['ignore', 'ignore', 'ignore'],
     });
     child.on('error', () => {});
@@ -59,7 +60,7 @@ try {
   browser = await chromium.launch({ channel: 'msedge', headless: true });
   context = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1280, height: 960 } });
   const page = await context.newPage();
-  const login = await context.request.post(`${origin}/api/v1/auth/session`, {
+  const login = await context.request.get(`${origin}/api/v1/auth/status`, {
     headers: { Authorization: `Bearer ${token}`, Origin: origin },
   });
   assert.equal(login.status(), 200, 'Verification login failed');
@@ -89,7 +90,7 @@ try {
     candidates += result.items.length; next = result.nextAfter;
   } while (next);
   await page.goto(`${origin}/#/library`);
-  await page.getByRole('button', { name: '账号菜单', exact: true }).waitFor();
+  await page.getByRole('button', { name: '设置', exact: true }).waitFor();
   const track = grouped.slice(0, 100).find((item) => item.availability === 'available' && (item.container === 'mp3' || item.codec === 'mp3'));
   assert.ok(track, 'No MP3 is available on the first page');
   await page.getByRole('button', { name: `播放 ${track.displayName}`, exact: true }).first().click();
@@ -110,8 +111,8 @@ try {
   writeFileSync(join(output, 'result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally {
-  if (session && context) await context.request.delete(`${origin}/api/v1/auth/session`, {
-    headers: { Origin: origin, 'X-CSRF-Token': session.csrfToken },
+  if (session && context) await context.request.delete(`${origin}/api/v1/auth/status`, {
+    headers: { Origin: origin },
   }).catch(() => {});
   await browser?.close();
   if (child && child.exitCode === null) {

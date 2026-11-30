@@ -1,3 +1,4 @@
+import { deploymentToken } from './deployment-token.mjs';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -83,7 +84,7 @@ async function screenshot(name) {
 
 mkdirSync(output, { recursive: true });
 try {
-  const token = readFileSync(join(deployment, 'configs/admin-token.txt'), 'utf8').trim();
+  const token = deploymentToken(deployment);
   check(token.length > 0, 'The deployment administrator token file is empty');
   browser = await chromium.launch({ channel: 'msedge', headless: true, timeout: timeout() });
   context = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1280, height: 960 } });
@@ -91,12 +92,12 @@ try {
   page = await context.newPage();
   const ready = await context.request.get(`${origin}/api/v1/health/ready`, { timeout: timeout() });
   check(ready.ok(), 'The deployment is not ready; start it before verification');
-  const login = await context.request.post(`${origin}/api/v1/auth/session`, {
+  const login = await context.request.get(`${origin}/api/v1/auth/status`, {
     headers: { Authorization: `Bearer ${token}`, Origin: origin }, timeout: timeout(),
   });
   check(login.status() === 200, 'Verification login failed');
   session = await login.json();
-  check(typeof session.csrfToken === 'string', 'Verification login returned an invalid session');
+  check(session.authenticated === true, 'Verification login returned an invalid session');
   page.on('request', (request) => {
     const kind = scanRequest(request);
     if (kind === 'submit') result.submissions++;
@@ -110,7 +111,7 @@ try {
     responses = responses.then(() => observe(response)).catch((error) => { observerError ??= error; });
   });
   await page.goto(`${origin}/#/settings`, { timeout: timeout() });
-  await page.getByRole('button', { name: '账号菜单', exact: true }).waitFor({ timeout: timeout() });
+  await page.getByRole('button', { name: '设置', exact: true }).waitFor({ timeout: timeout() });
   await page.getByRole('tab', { name: '音乐源', exact: true }).click({ timeout: timeout() });
   const source = page.locator('.local-music-source');
   await source.first().waitFor({ timeout: timeout() });
@@ -155,8 +156,8 @@ try {
 } finally {
   await responses;
   if (session && context) {
-    const logout = await context.request.delete(`${origin}/api/v1/auth/session`, {
-      headers: { Origin: origin, 'X-CSRF-Token': session.csrfToken }, timeout: 10_000,
+    const logout = await context.request.delete(`${origin}/api/v1/auth/status`, {
+      headers: { Origin: origin }, timeout: 10_000,
     }).catch(() => null);
     result.logoutSucceeded = logout?.ok() ?? false;
     if (!result.logoutSucceeded) {

@@ -21,20 +21,18 @@ rectangle "Server 主进程：所有官方内置插件" as Server {
   component "Server Plugin Host" as SHost
   component "Storage Backend\n业务契约 / 选择 / 文件保护协调" as Storage
   component "内置来源 / Scraper / Audio\n每实例或任务独立上下文\n账号与权限边界保留" as Builtin
-  component "内置 DSP gain / EQ / 压缩 / 混响\n固定布局 / 有状态重建 / 零算法延迟" as DSP
   component "内置 SQLite\n主库 / 实例状态 / Schema / 迁移" as DB
   component "内置分析 / 标签 / 评分 / 变换\nChromaprint / FLAC / 标准评分 / 缩略图" as Algorithms
   SCore --> SHost : 受授权任务 / 生命周期
   SCore --> Storage : 领域 Repository / 事务契约
   SHost <--> Builtin : 独立内存流 / 原握手协议
-  Builtin <--> DSP : 内存流 / 原 PCM 帧协议
   Storage --> DB : 直接后端接口
   SCore --> Algorithms : 显式 Go 接口注入
 }
 
 rectangle "显式外部进程模式：默认不启动" as Workers {
   component "可选 Provider / Scraper / Audio\n兼容入口及固定身份 / 摘要验证" as Worker
-  component "可选 DSP / SQLite Worker\n专用协议与显式部署配置" as ExternalInfrastructure
+  component "可选 SQLite Worker\n专用协议与显式部署配置" as ExternalInfrastructure
 }
 
 component "受控外部工具\nFFmpeg / ffprobe / fpcalc" as Tools
@@ -43,7 +41,6 @@ Core --> SCore : HTTP 查询 / 音频\nWS 播放控制 / 能力通知
 SCore --> Audio : 授权音频流 / 固定表示
 SHost <--> Worker : execution: process\nJSON-RPC / stdio / 任务二进制通道
 Storage <--> ExternalInfrastructure : 显式外部存储 / 业务 RPC
-Builtin <--> ExternalInfrastructure : 显式外部 DSP / PCM 帧
 Builtin --> Tools : 有界任务 / 超时 / 清理
 Algorithms --> Tools : 指纹 / 规范化工具
 

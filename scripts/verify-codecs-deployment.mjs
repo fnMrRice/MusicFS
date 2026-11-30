@@ -1,3 +1,4 @@
+import { deploymentToken } from './deployment-token.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ const deployment = resolve(process.argv[2] ?? join(root, 'deploy/musicfs-windows
 const origin = process.argv[3] ?? 'http://127.0.0.1:8080';
 const output = join(root, 'web/test-results/deployed-codecs');
 const { chromium } = createRequire(join(root, 'web/package.json'))('@playwright/test');
-const token = process.env.MUSICFS_ADMIN_TOKEN || readFileSync(join(deployment, 'configs/admin-token.txt'), 'utf8').trim();
+const token = deploymentToken(deployment);
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 let child, browser, context, session;
 mkdirSync(output, { recursive: true });
@@ -29,7 +30,7 @@ async function get(path) {
 try {
   if (!await ready()) {
     child = spawn(join(deployment, 'bin/musicfs.exe'), ['serve', '--config', join(deployment, 'configs/server.yaml')], {
-      cwd: deployment, env: { ...process.env, MUSICFS_ADMIN_TOKEN: token }, windowsHide: true,
+      cwd: deployment, env: { ...process.env, MUSICFS_ACCESS_TOKEN: token }, windowsHide: true,
       stdio: ['ignore', 'ignore', 'ignore'],
     });
     child.on('error', () => {});
@@ -41,7 +42,7 @@ try {
   }
   browser = await chromium.launch({ channel: 'msedge', headless: true });
   context = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1280, height: 960 } });
-  const response = await context.request.post(`${origin}/api/v1/auth/session`, {
+  const response = await context.request.get(`${origin}/api/v1/auth/status`, {
     headers: { Authorization: `Bearer ${token}`, Origin: origin },
   });
   assert.equal(response.status(), 200, 'Verification login failed');
@@ -49,12 +50,11 @@ try {
   const snapshot = await get('/admin/plugins');
   const ffmpeg = snapshot.items.find(plugin => plugin.pluginId === 'musicfs.plugin.decoder.ffmpeg');
   const ncm = snapshot.items.find(plugin => plugin.pluginId === 'musicfs.plugin.decoder.ncm');
-  const channelmix = snapshot.items.find(plugin => plugin.pluginId === 'musicfs.plugin.decoder.channelmix');
   for (const plugin of [ffmpeg, ncm]) {
     assert.ok(plugin?.plugin.features.includes('audio-codec'), 'Codec category is missing');
     assert.equal(plugin.settingsAvailable, true);
   }
-  assert.ok(channelmix?.plugin.features.includes('audio-dsp'), 'Channel conversion is not categorized as DSP');
+  assert.ok(snapshot.items.every(plugin => !plugin.plugin.features.includes('audio-dsp')), 'The server advertised a playback effect');
   const release = JSON.parse(readFileSync(join(deployment, 'release.json'), 'utf8'));
   const codec = release.components.find(item => item.execution === 'builtin' && item.pluginId === ffmpeg.pluginId);
   assert.ok(codec?.version, 'Codec version is missing from the release manifest');
@@ -82,8 +82,8 @@ try {
   writeFileSync(join(output, 'result.json'), JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally {
-  if (session && context) await context.request.delete(`${origin}/api/v1/auth/session`, {
-    headers: { Origin: origin, 'X-CSRF-Token': session.csrfToken },
+  if (session && context) await context.request.delete(`${origin}/api/v1/auth/status`, {
+    headers: { Origin: origin },
   }).catch(() => {});
   await browser?.close();
   if (child && child.exitCode === null) {

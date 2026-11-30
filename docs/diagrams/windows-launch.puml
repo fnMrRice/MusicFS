@@ -17,7 +17,7 @@ else remote / external-local
 end
 
 Client -> Server : 登录并升级 /api/v1/control\nCookie / Origin / musicfs.control.v1
-Client -> Server : 首帧 auth + csrfToken（5 秒内）
+Client -> Server : 首帧 auth（5 秒内）
 Server --> Client : WS ready / instanceId / 10 秒心跳 / 30 秒超时
 
 loop 仅本机 client-managed，尚未获得租约且未超过截止时间
@@ -56,8 +56,8 @@ alt 已建立有效租约
   end
   alt Client 正常退出
     Client -> Client : 有界停止播放 / 停止续租任务
-    Client -> Server : HTTP 注销登录会话
-    Server -> Server : 撤销该会话的全部租约
+    Client -> Server : WS request: POST /lifecycle/leases/{id}/release
+    Client -> Client : 清除本机登录 Cookie
   else 保留会话而主动脱离
     Client -> Server : WS request: POST /lifecycle/leases/{id}/release
   else Client 崩溃或失联

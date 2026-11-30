@@ -80,7 +80,8 @@ test('two builds replace managed files and preserve all runtime files', t => {
   assert.equal(fs.existsSync(first), false);
   const retained = {
     'configs/server.yaml': 'custom: settings\n',
-    'configs/admin-token.txt': 'test-token\n',
+    'configs/access-token.txt': 'current-test-token\n',
+    'configs/admin-token.txt': 'legacy-test-token\n',
     'data/library.db': Buffer.from([0, 2, 255, 4]),
     'music/user-track.flac': 'User content',
     'notes.txt': 'User notes',
@@ -208,7 +209,7 @@ test('an incomplete or unlisted staged build never changes existing output', t =
 });
 
 for (const name of ['../outside.txt', 'web/../../outside.txt', 'web\\outside.txt', 'web/C:outside',
-  '/web/absolute.txt', 'web/trailing.', 'configs/server.yaml', 'configs/admin-token.txt', 'data/library.db',
+  '/web/absolute.txt', 'web/trailing.', 'configs/server.yaml', 'configs/access-token.txt', 'configs/admin-token.txt', 'data/library.db',
   'sdk/private.txt', 'plugins/source/online/account.db']) {
   test('rejects unsafe or runtime manifest entry: ' + name, t => {
     const { output, stage } = fixture(t);

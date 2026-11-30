@@ -31,30 +31,31 @@ if /i "%config_attributes:~0,1%"=="d" (
     echo ERROR: configs\server.yaml must be a regular file.
     goto failed
 )
-if defined MUSICFS_ADMIN_TOKEN goto start_server
-if exist "configs\admin-token.txt" goto load_token
-set "token_temp=configs\.admin-token-%RANDOM%-%RANDOM%.tmp"
+if defined MUSICFS_ACCESS_TOKEN goto start_server
+set "token_file=configs\access-token.txt"
+if not exist "%token_file%" if exist "configs\admin-token.txt" set "token_file=configs\admin-token.txt"
+if exist "%token_file%" goto load_token
+set "token_temp=configs\.access-token-%RANDOM%-%RANDOM%.tmp"
 "bin\musicfs.exe" token >"%token_temp%"
 if errorlevel 1 goto token_failed
-set /p "MUSICFS_ADMIN_TOKEN=" <"%token_temp%"
-if not defined MUSICFS_ADMIN_TOKEN goto token_failed
-if exist "configs\admin-token.txt" (
+set /p "MUSICFS_ACCESS_TOKEN=" <"%token_temp%"
+if not defined MUSICFS_ACCESS_TOKEN goto token_failed
+ren "%token_temp%" "access-token.txt" >nul 2>&1
+if errorlevel 1 (
+    if not exist "%token_file%" goto token_failed
     del /q "%token_temp%" >nul 2>&1
-    set "MUSICFS_ADMIN_TOKEN="
-    goto load_token
 )
-move /y "%token_temp%" "configs\admin-token.txt" >nul
-if errorlevel 1 goto token_failed
 
 :load_token
-set /p "MUSICFS_ADMIN_TOKEN=" <"configs\admin-token.txt"
-if not defined MUSICFS_ADMIN_TOKEN (
-    echo ERROR: configs\admin-token.txt is empty. Supply a valid administrator token.
+set "MUSICFS_ACCESS_TOKEN="
+set /p "MUSICFS_ACCESS_TOKEN=" <"%token_file%"
+if not defined MUSICFS_ACCESS_TOKEN (
+    echo ERROR: Token file is empty. Supply a valid access token.
     goto failed
 )
-clip <"configs\admin-token.txt"
+clip <"%token_file%"
 if errorlevel 1 (
-    echo Clipboard unavailable. Read your login token from configs\admin-token.txt.
+    echo Clipboard unavailable. Read your login token from %token_file%.
 ) else (
     echo Login token copied to clipboard. Paste it into the Web login page.
 )
@@ -70,7 +71,7 @@ exit /b 0
 
 :token_failed
 if defined token_temp del /q "%token_temp%" >nul 2>&1
-echo ERROR: Failed to generate or save an administrator token.
+echo ERROR: Failed to generate or save an access token.
 goto failed
 
 :failed

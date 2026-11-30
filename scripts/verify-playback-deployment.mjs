@@ -1,3 +1,4 @@
+import { deploymentToken } from './deployment-token.mjs';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -10,7 +11,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const deployment = resolve(process.argv[2] ?? join(root, 'deploy/musicfs-windows-amd64'));
 const origin = new URL(process.argv[3] ?? 'http://127.0.0.1:8080').origin;
 const requestIds = {};
-let cookie = '', csrfToken = '', playbackSessionId = '';
+let cookie = '', playbackSessionId = '';
 let result, failure;
 
 class VerificationError extends Error {}
@@ -29,7 +30,6 @@ function target(path) {
 async function request(path, { label, method = 'GET', body, bearer, expected = 200, timeoutMs = 30000 } = {}) {
   const headers = { Accept: 'application/json', Origin: origin };
   if (cookie) headers.Cookie = cookie;
-  if (csrfToken && method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (body !== undefined && method === 'POST') headers['Idempotency-Key'] = randomUUID();
@@ -110,21 +110,20 @@ async function readStream(descriptor, label, pauseMs) {
 }
 
 try {
-  const token = (process.env.MUSICFS_ADMIN_TOKEN || readFileSync(join(deployment, 'configs/admin-token.txt'), 'utf8')).trim();
-  requireValue(token.length > 0, 'Administrator credential is unavailable');
-  const auth = await request('/api/v1/auth/session', { label: 'login', method: 'POST', bearer: token });
-  csrfToken = auth.csrfToken;
-  requireValue(cookie && typeof csrfToken === 'string' && csrfToken, 'Login did not provide session credentials');
+  const token = deploymentToken(deployment);
+  requireValue(token.length > 0, 'Access token is unavailable');
+  const auth = await request('/api/v1/auth/status', { label: 'login', bearer: token });
+  requireValue(cookie && auth.authenticated === true, 'Login did not provide session credentials');
   const track = await selectTrack();
   console.log(`Selected local track ${track.sourceTrackId}; duration ${track.durationMs} ms.`);
   const initial = await request('/api/v1/playback/sessions', { label: 'create', method: 'POST', expected: 201, body: {
     sourceTrackId: track.sourceTrackId,
     capabilities: { htmlAudio: true, formats: [{ mime: 'audio/mpeg', canPlay: 'probably' }] },
-    preferences: { forceProcessing: true, gainDb: 0, dspExecution: 'server' },
+    preferences: { forceProcessing: true, dspExecution: 'client' },
   } });
   playbackSessionId = initial.sessionId;
   requireValue(typeof playbackSessionId === 'string' && playbackSessionId && typeof initial.attemptId === 'string', 'Invalid playback session');
-  requireValue(initial.deliveryMode === 'processed' && initial.dspExecution === 'server'
+  requireValue(initial.deliveryMode === 'processed' && initial.dspExecution === 'client'
     && initial.outputProfile?.mime === 'audio/mpeg', 'Server did not select processed MPEG audio');
   const initialStream = await readStream(initial, 'initialStream', 20000);
   const positionMs = Math.round(151.438867 * 1000);
@@ -142,13 +141,13 @@ try {
   failure = error instanceof VerificationError ? error.message :
     ['TimeoutError', 'AbortError'].includes(error?.name) ? 'A verification request timed out' : 'Verification could not complete';
 } finally {
-  if (playbackSessionId && cookie && csrfToken) {
+  if (playbackSessionId && cookie) {
     try { await request(`/api/v1/playback/sessions/${encodeURIComponent(playbackSessionId)}`, {
       label: 'deletePlayback', method: 'DELETE', expected: 204, timeoutMs: 10000 }); }
     catch { failure ??= 'Playback session cleanup failed'; }
   }
-  if (cookie && csrfToken) {
-    try { await request('/api/v1/auth/session', { label: 'logout', method: 'DELETE', expected: 204, timeoutMs: 10000 }); }
+  if (cookie) {
+    try { await request('/api/v1/auth/status', { label: 'logout', method: 'DELETE', expected: 204, timeoutMs: 10000 }); }
     catch { failure ??= 'Authentication session cleanup failed'; }
   }
 }

@@ -73,7 +73,7 @@ sh scripts/package.sh --skip-install
 - 已单独完成 Web 构建时，可用 `-SkipWebBuild` / `--skip-web-build` 复用 `web/dist`；调用者须确认它与源码一致，清单会标记未重建。
 - Server 与 Web 默认要求工作树干净；主仓库的文档/脚本改动不影响打包。开发验证可用 `-AllowDirty` / `--allow-dirty`，Server 的 `release.json` 与 Web 的 `web-source.json` 分别记录状态。
 - 开发时每次更新前先关闭正在运行的 MusicFS。构建先写入同级临时目录，编译及组装成功后才更新固定输出目录；构建失败不会改动已有运行目录，临时目录保留用于排查。
-- 更新仅覆盖构建文件，并根据旧 `SHA256SUMS` 清理不再分发的资产；保留 `configs/server.yaml`、`configs/admin-token.txt`、数据库、缓存及其他运行数据。已有非空输出目录须具有有效的构建清单，不能直接覆盖任意目录。
+- 更新仅覆盖构建文件，并根据旧 `SHA256SUMS` 清理不再分发的资产；保留 `configs/server.yaml`、`configs/access-token.txt`、数据库、缓存及其他运行数据。已有非空输出目录须具有有效的构建清单，不能直接覆盖任意目录。
 - 更新失败时可能留下 `.incomplete` 标记，此时不要启动程序，排除问题后重新构建。旧的时间戳目录不会自动迁移或删除；需要沿用其中的运行配置或数据时，请关闭程序后自行迁移到固定目录。
 - 编译进程若被强制结束，可能遗留同级的 `<输出目录名>.update-lock` 空目录；确认没有编译任务运行后删除该空目录，再重新构建。不要手动移除 `.incomplete` 来跳过检查。
 - 打包脚本不会自动执行完整测试。可在 Web 中运行 `npm test`；Server 的安装包回归使用 `MUSICFS_RELEASE_ROOT` 指定生成目录，并按测试要求配置 FFmpeg/ffprobe。
@@ -102,7 +102,7 @@ Linux 包内程序没有 `.exe` 后缀，启动入口为 `start.sh`。新版只�
 
 ## 启动与音乐目录
 
-进入编译输出目录后，Windows 双击 `start.bat`，Linux 运行 `sh ./start.sh`。默认页面为 `http://127.0.0.1:8080`。启动脚本保留已有配置，优先使用环境变量 `MUSICFS_ADMIN_TOKEN`；未设置时生成或复用 `configs/admin-token.txt`。Windows 会把文件中的令牌复制到剪贴板，Linux 会限制令牌文件权限。该文件是运行时明文凭据，不会由打包脚本复制或提交到 Git。
+进入编译输出目录后，Windows 双击 `start.bat`，Linux 运行 `sh ./start.sh`。默认页面为 `http://127.0.0.1:8080`。启动脚本保留已有配置，优先使用环境变量 `MUSICFS_ACCESS_TOKEN`；未设置时优先复用已有令牌文件（包括旧版 `configs/admin-token.txt`），新安装使用 `configs/access-token.txt`。Windows 会把文件中的令牌复制到剪贴板，Linux 会限制令牌文件权限。该文件是运行时明文凭据，不会由打包脚本复制或提交到 Git。
 
 插件启动时自动发现，配置齐全且未显式禁用的实例自动启动；缺少音乐目录或工具路径的实例显示 `pending_configuration`，不阻止 Web 打开。已有 `enabled: false` 继续生效。
 

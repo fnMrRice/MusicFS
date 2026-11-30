@@ -1,3 +1,4 @@
+import { deploymentToken } from './deployment-token.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -10,7 +11,7 @@ const deployment = resolve(process.argv[2] ?? join(root, 'deploy/musicfs-windows
 const origin = new URL(process.argv[3] ?? 'http://127.0.0.1:8080').origin;
 const output = join(root, 'deploy/.validation/scan-status');
 const { chromium } = createRequire(join(root, 'web/package.json'))('@playwright/test');
-const token = readFileSync(join(deployment, 'configs/admin-token.txt'), 'utf8').trim();
+const token = deploymentToken(deployment);
 const sessions = [];
 const result = { passed: false, observerSubmissions: 0, samples: [], reloadVerified: false, navigationVerified: false };
 const active = ['queued', 'running', 'retry_wait'];
@@ -25,17 +26,18 @@ function save() {
 }
 async function session() {
   const context = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1280, height: 960 } });
-  const response = await context.request.post(`${origin}/api/v1/auth/session`, {
+  const response = await context.request.get(`${origin}/api/v1/auth/status`, {
     headers: { Authorization: `Bearer ${token}`, Origin: origin },
   });
   assert.equal(response.status(), 200, 'Verification login failed');
   const login = await response.json();
-  sessions.push({ context, csrf: login.csrfToken });
+  assert.equal(login.authenticated, true);
+  sessions.push(context);
   return context;
 }
 async function settings(page) {
   await page.goto(`${origin}/#/settings`);
-  await page.getByRole('button', { name: '账号菜单', exact: true }).waitFor();
+  await page.getByRole('button', { name: '设置', exact: true }).waitFor();
   await page.getByRole('tab', { name: '音乐源', exact: true }).click();
   await page.locator('.local-music-source').waitFor();
 }
@@ -150,16 +152,15 @@ try {
 } catch (caught) {
   // 只记录去除会话凭据后的错误首行，避免输出浏览器请求头。
   let message = String(caught?.message ?? caught).split('\n')[0].replaceAll(token, '[redacted]');
-  for (const entry of sessions) if (entry.csrf) message = message.replaceAll(entry.csrf, '[redacted]');
   result.failure = message;
   console.error(message);
   process.exitCode = 1;
 } finally {
   await reading;
   result.logoutSucceeded = true;
-  for (const entry of sessions) {
-    const response = await entry.context.request.delete(`${origin}/api/v1/auth/session`, {
-      headers: { Origin: origin, 'X-CSRF-Token': entry.csrf }, timeout: 10_000,
+  for (const context of sessions) {
+    const response = await context.request.delete(`${origin}/api/v1/auth/status`, {
+      headers: { Origin: origin }, timeout: 10_000,
     }).catch(() => null);
     result.logoutSucceeded &&= response?.ok() ?? false;
   }

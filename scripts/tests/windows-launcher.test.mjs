@@ -31,7 +31,7 @@ test('Windows launcher distinguishes configuration files and directories',
     const run = () => {
       const result = spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'start.bat'], {
         cwd: root, encoding: 'utf8', input: '', timeout: 15000, windowsHide: true,
-        env: { ...process.env, MUSICFS_ADMIN_TOKEN: 'launcher-test-credential-only' },
+        env: { ...process.env, MUSICFS_ACCESS_TOKEN: 'launcher-test-credential-only' },
       });
       assert.ifError(result.error);
       return { status: result.status, output: result.stdout + result.stderr };

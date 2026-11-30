@@ -1,3 +1,4 @@
+import { deploymentToken } from './deployment-token.mjs';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -13,7 +14,7 @@ const { request, chromium } = createRequire(join(root, 'web/package.json'))('@pl
 const result = { passed: false, ready: false, sourceOnlyAPI: false, sourceOnlyUI: false,
   albumAPI: false, albumUI: 'skipped', detailsUI: false, albumSearchUI: false, editorUI: false, sourceLinkEditorUI: false,
   savedTrackListUI: 'skipped', sourcedSampleCount: 0, savedAlbumFieldCount: 0 };
-let api, browser, context, csrfToken, failure;
+let api, browser, context, authenticated, failure;
 
 class VerificationError extends Error {}
 function check(value, message) {
@@ -35,13 +36,13 @@ try {
   const ready = await get('/health/ready');
   check(ready.product === 'MusicFS' && ready.ready === true, 'Deployment is not ready');
   result.ready = true;
-  const token = readFileSync(join(deployment, 'configs/admin-token.txt'), 'utf8').trim();
-  check(token.length > 0, 'Administrator credential is unavailable');
-  const login = await api.post('/api/v1/auth/session', { headers: { Authorization: `Bearer ${token}` } });
+  const token = deploymentToken(deployment);
+  check(token.length > 0, 'Access token is unavailable');
+  const login = await api.get('/api/v1/auth/status', { headers: { Authorization: `Bearer ${token}` } });
   check(login.status() === 200, 'Verification login failed');
   const session = await login.json();
-  check(typeof session.csrfToken === 'string' && session.csrfToken.length > 0, 'Verification session is invalid');
-  csrfToken = session.csrfToken;
+  check(session.authenticated === true, 'Verification session is invalid');
+  authenticated = session.authenticated;
   const tracks = await get('/library/tracks?sourceOnly=true&limit=100');
   check(Array.isArray(tracks.items), 'Source-only response is invalid');
   check(tracks.items.every((item) => Array.isArray(item.sources) && item.sources.length > 0),
@@ -81,7 +82,7 @@ try {
   });
   await page.goto(`${origin}/#/library`);
   check((await loaded).status() === 200, 'Web did not load the source-only catalog');
-  await page.getByRole('button', { name: '账号菜单', exact: true }).waitFor();
+  await page.getByRole('button', { name: '设置', exact: true }).waitFor();
   if (tracks.items.length) await page.locator('.tracks tbody tr').first().waitFor();
   result.sourceOnlyUI = true;
   mkdirSync(output, { recursive: true });
@@ -212,9 +213,9 @@ try {
 } finally {
   await context?.close().catch(() => {});
   await browser?.close().catch(() => {});
-  if (csrfToken && api) {
+  if (authenticated && api) {
     try {
-      const logout = await api.delete('/api/v1/auth/session', { headers: { 'X-CSRF-Token': csrfToken }, timeout: 10_000 });
+      const logout = await api.delete('/api/v1/auth/status', { headers: { Origin: origin }, timeout: 10_000 });
       if (logout.status() !== 204) failure ??= 'Verification session cleanup failed';
     } catch { failure ??= 'Verification session cleanup failed'; }
   }

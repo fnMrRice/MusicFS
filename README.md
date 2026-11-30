@@ -10,6 +10,8 @@ Web 和桌面端的整体布局参考了网易云音乐桌面客户端。左侧�
 
 *Web 曲库实拍，使用演示曲目和封面。*
 
+MusicFS 每个服务实例管理一份共享曲库。所有设备使用同一登录令牌访问收藏、歌单、播放历史和管理设置。播放音效保存在各设备上，调整一台设备不会影响另一台。
+
 ## 主要功能
 
 - **导入和浏览曲库**。扫描服务器上的目录或已挂载的网络共享，可逐目录设置递归深度和排除规则，也可开启文件变更监听。按曲名搜索，或按歌手、专辑、流派、来源和文件夹浏览。
@@ -49,10 +51,10 @@ Web 和桌面端的整体布局参考了网易云音乐桌面客户端。左侧�
 | 专辑与作品资料 | MusicBrainz、iTunes Search、Bangumi、网易云音乐和 QQ 音乐可查专辑、曲目表等资料。DLsite 可按 RJ 编号查作品、社团和封面。网易云和 QQ 的资料查询无需登录平台账号。 |
 | 歌词与封面 | 本地插件读取内嵌歌词和封面、同名 LRC/TXT 歌词及同目录封面。网易云音乐、QQ 音乐和 LRCLIB 可补充歌词，Cover Art Archive 可按 MusicBrainz 发行版查封面。 |
 | 录音识别 | 标准匹配插件为重复候选评分。配置 `fpcalc` 后可用 Chromaprint 提取音频指纹，另配 AcoustID 应用密钥可查询候选 MusicBrainz 录音。 |
-| 格式与音效 | 配置 FFmpeg 和 ffprobe 后可探测格式、解码和转码。NCM 插件可读取本地 NCM 中的 MP3 或 FLAC。服务端音效可按需启用增益、参数均衡、压缩、混响和声道转换。 |
-| 媒体与存储 | 可为 PNG/JPEG 封面生成缩略图。FLAC 写回默认关闭，管理员可授权在受支持的 Windows 本地 NTFS 卷上向 FLAC 文件写回歌词或封面。曲库默认使用 SQLite，也可配置 PostgreSQL。 |
+| 格式与音效 | 配置 FFmpeg 和 ffprobe 后可探测格式、解码和转码。NCM 插件可读取本地 NCM 中的 MP3 或 FLAC。增益、均衡器、压缩、混响和声道布局只在播放设备上生效。 |
+| 媒体与存储 | 可为 PNG/JPEG 封面生成缩略图。FLAC 写回默认关闭，登录后可授权在受支持的 Windows 本地 NTFS 卷上向 FLAC 文件写回歌词或封面。曲库默认使用 SQLite，也可配置 PostgreSQL。 |
 
-官方插件随服务端构建，默认在主进程内运行。管理员可在「设置 → 插件管理」查看实例状态与配置。[内置插件目录](https://github.com/fnMrRice/MusicFS-server/tree/main/plugins) · [刮削插件与资料来源](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/provider-api-sources.md)
+官方插件随服务端构建，默认在主进程内运行。登录后可在「设置 → 插件管理」查看实例状态与配置。[内置插件目录](https://github.com/fnMrRice/MusicFS-server/tree/main/plugins) · [刮削插件与资料来源](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/provider-api-sources.md)
 
 ## 从源码运行
 
@@ -71,7 +73,7 @@ cd MusicFS
 | Windows x64（PowerShell） | `./scripts/package.ps1` | `./deploy/musicfs-windows-amd64/start.bat` |
 | Linux x64（Shell） | `sh scripts/package.sh` | `sh deploy/musicfs-linux-amd64/start.sh` |
 
-打开 <http://127.0.0.1:8080>，用启动脚本生成的管理员令牌登录。进入 **设置 → 音乐源 → 本地音乐 → 添加本地目录**，从已授权的目录中选择音乐文件夹。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录、目录授权与音频工具](docs/packaging-start.md)
+打开 <http://127.0.0.1:8080>，用启动脚本生成的登录令牌登录。进入 **设置 → 音乐源 → 本地音乐 → 添加本地目录**，从已授权的目录中选择音乐文件夹。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录、目录授权与音频工具](docs/packaging-start.md)
 
 ## 客户端与服务端
 

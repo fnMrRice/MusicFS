@@ -1,3 +1,4 @@
+import { deploymentToken } from './deployment-token.mjs';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -11,7 +12,7 @@ const output = join(root, 'web/test-results/deployed-scraper-proxy');
 const { request, chromium } = createRequire(join(root, 'web/package.json'))('@playwright/test');
 const result = { passed: false, ready: false, configuredPluginCount: 0, configurationUI: false,
   redundantDescriptionRemoved: false };
-let api, browser, context, csrfToken, failure;
+let api, browser, context, authenticated, failure;
 
 class VerificationError extends Error {}
 function check(value, message) {
@@ -31,12 +32,12 @@ try {
   const ready = await get('/health/ready');
   check(ready.product === 'MusicFS' && ready.ready === true, 'Deployment is not ready');
   result.ready = true;
-  const token = readFileSync(join(deployment, 'configs/admin-token.txt'), 'utf8').trim();
-  check(token.length > 0, 'Administrator credential is unavailable');
-  const login = await api.post('/api/v1/auth/session', { headers: { Authorization: `Bearer ${token}` } });
+  const token = deploymentToken(deployment);
+  check(token.length > 0, 'Access token is unavailable');
+  const login = await api.get('/api/v1/auth/status', { headers: { Authorization: `Bearer ${token}` } });
   check(login.status() === 200, 'Verification login failed');
-  csrfToken = (await login.json()).csrfToken;
-  check(typeof csrfToken === 'string' && csrfToken.length > 0, 'Verification session is invalid');
+  authenticated = (await login.json()).authenticated;
+  check(authenticated === true, 'Verification session is invalid');
   const [catalog, snapshot] = await Promise.all([get('/scrapers'), get('/admin/plugins')]);
   check(Array.isArray(catalog.items) && catalog.items.length > 0 && Array.isArray(snapshot.items),
     'Scraper catalog is invalid');
@@ -110,9 +111,9 @@ try {
 } finally {
   await context?.close().catch(() => {});
   await browser?.close().catch(() => {});
-  if (csrfToken && api) {
+  if (authenticated && api) {
     try {
-      const logout = await api.delete('/api/v1/auth/session', { headers: { 'X-CSRF-Token': csrfToken }, timeout: 10_000 });
+      const logout = await api.delete('/api/v1/auth/status', { headers: { Origin: origin }, timeout: 10_000 });
       if (logout.status() !== 204) failure ??= 'Verification session cleanup failed';
     } catch { failure ??= 'Verification session cleanup failed'; }
   }

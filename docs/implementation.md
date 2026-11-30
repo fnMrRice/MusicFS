@@ -37,7 +37,7 @@ Server 已确定使用 Go。源码采用用户指定布局：各实现仓库的 
 | P1 服务基础 | 配置、日志、鉴权、SQLite 迁移、持久任务 | 登录会话和统一错误 | 真实服务可启动、重启，未授权请求受拒绝 |
 | P2 插件与音乐库 | 宿主、Local Files、扫描、稳定曲目身份、列表分页 | 展示真实扫描结果 | 目录变化和失挂可区分，列表不依赖伪造数据 |
 | P3 原流播放 | 固定播放尝试、授权流、真实 Range、停止/回收 | 列表点播、播放/暂停、原流定位 | 浏览器播放真实本地文件，含非起点定位与切歌 |
-| P4 处理后播放 | FFmpeg 适配、PCM DSP、编码/封装、timeRestart、资源限制 | 按处理描述重载、曲目时间定位 | 原格式不兼容的测试文件也能播放，DSP 和定位均有证据 |
+| P4 处理后播放 | FFmpeg 适配、编码/封装、timeRestart、资源限制 | 按处理描述重载、曲目时间定位 | 原格式不兼容的测试文件也能播放，可验证转码和定位 |
 | P5 资产识别 | 码率补全、SHA-512、指纹候选、人工关联与排除 | 展示仍保留未知值，基础播放继续 | 变更不会复用旧证据；不误把相似指纹当续播凭证 |
 | P6 补充信息 | 独立 Scraper、文件内容存储、手动/自动选用、可选写回 | 可用 API/测试客户端验收，不强加管理界面 | 正文不入 DB，默认原音乐不变，选用和恢复一致 |
 | P7 在线与聚合 | 网易云、QQ 音乐、Apple Music 各自的平台账号登录/授权、分平台能力验证、推荐、歌单同步、保守删除、隐藏、恢复 | 提供平台账号登录交互与状态；能播放的来源仍走共同协议，平台特有播放器另评估 | 三个平台分别验收登录、重新授权、退出和账号隔离；聚合、权限与失败语义正确 |
@@ -56,15 +56,14 @@ P7 平台账号登录为明确交付要求，当前匿名能力不满足该要�
 | API | 首次需要 | 请求和响应要点 |
 | --- | --- | --- |
 | GET /health/ready | P1 | product、instanceId、serverVersion、apiVersion、ready；登录状态由会话接口提供 |
-| POST /auth/session | P1 | 以 Authorization Bearer 提交管理员引导凭据，交换 HttpOnly 会话 Cookie 与 csrfToken |
-| GET /auth/session | P1 | 当前用户、权限、csrfToken、有效期；未登录 401 |
-| DELETE /auth/session | P1 | 撤销当前会话及关联授权；带 CSRF 校验 |
-| GET /provider-instances | P2 | 当前用户可见实例的 id、名称、角色能力、可用性和账号状态，以及插件导入选项声明、默认值和授权根编号/显示名；不返回凭据/磁盘根路径 |
+| GET /auth/status | P1 | Bearer 令牌或同源 Cookie 验证成功返回 authenticated=true，缺失或无效返回 401 |
+| DELETE /auth/status | P1 | 清除调用设备的 Cookie，其他设备仍可访问 |
+| GET /provider-instances | P2 | 整库来源实例的 id、名称、角色能力、可用性和账号状态，以及插件导入选项声明、默认值和授权根编号/显示名；不返回凭据/磁盘根路径 |
 | POST /provider-instances/{id}/scan-jobs | P2 | mode=full/incremental、schemaRevision、选中的 rootIds 和 options；返回 jobId，仅相同完整计划的活动任务合并，浅层扫描不对范围外曲目做缺失对账 |
 | GET /scan-jobs/{id} | P2 | 状态、进度、完整性、错误、执行/重试次数、下次执行时间、该计划的lastSuccessAt，以及rootIds、schemaRevision和归一后的effectiveOptions；paused是需要处理原因后重提的终态，retry_wait由服务端有限调度 |
 | GET /source-tracks | P2 | providerInstanceId、limit、cursor；返回 items、nextCursor、libraryRevision |
 | POST /playback/sessions | P3 | sourceTrackId、偏好、终端能力；返回 sessionId 与播放描述 |
-| DELETE /playback/sessions/{id} | P3 | 幂等停止；禁止其他用户关闭会话，释放资源 |
+| DELETE /playback/sessions/{id} | P3 | 幂等停止；释放资源 |
 | GET /playback/sessions/{id}/attempts/{attemptId}/stream | P3 | 使用返回的 opaque streamUrl；支持 Cookie、HEAD 及已声明的 Range |
 | POST /playback/sessions/{id}/seek | P4 | attemptId、positionMs、Idempotency-Key；timeRestart 返回新尝试/地址 |
 | POST /playback/sessions/{id}/recover | P3/P4 | attemptId、可观察错误、positionMs、Idempotency-Key；按已实现能力恢复或明确报错 |
@@ -77,7 +76,7 @@ P8的[生命周期协议](../server/docs/operations/lifecycle.md)由测试客户
 
 条目至少包含 sourceTrackId、providerInstanceId、displayName、title、artists、durationMs、codec、container、bitrateBps、availability、assetId；metadata/asset 尚未探测完成允许 null。路径仅可返回经选择的展示名称，不返回 Server 的磁盘绝对路径。浏览器按标识请求播放，不能把列表项拼接成文件 URL。
 
-排序采用稳定规则加 sourceTrackId 消除同名歧义。首请求固定 libraryRevision；cursor 绑定用户、实例过滤、排序和修订。扫描完成发布新修订不会改变已有分页。快照已回收返回明确的 `CURSOR_EXPIRED`，Web 清空当前分页再刷新，不把新旧修订拼接。列表读取来自已发布的持久音乐库，不在每个 HTTP 请求中扫描磁盘。
+排序采用稳定规则加 sourceTrackId 消除同名歧义。首请求固定 libraryRevision；cursor 绑定实例过滤、排序和修订。扫描完成发布新修订不会改变已有分页。快照已回收返回明确的 `CURSOR_EXPIRED`，Web 清空当前分页再刷新，不把新旧修订拼接。列表读取来自已发布的持久音乐库，不在每个 HTTP 请求中扫描磁盘。
 
 ### 3.2 播放描述与客户端状态
 
@@ -95,7 +94,7 @@ byteRange 仅用于真正可随机访问的稳定表示。timeRestart 通过 POS
 
 开发时通过 Web 开发服务器代理 `/api`，同时支持 `/api/v1/control` 的 WebSocket 升级；交付时以反向代理把静态页面和 API 放在同一来源并转发 Upgrade/Connection。Server 可提供可选的 `--web-root` 读取已构建静态制品，便于本机验收；Web 源码不因此进入 Server Git 仓库。
 
-最小界面允许一个简单凭据输入框。引导凭据来自显式配置或管理命令，不出现在普通服务日志、页面地址或浏览器持久存储。首次 POST /auth/session 尚无会话 CSRF，使用显式 Bearer 凭据并严格检查允许的 Origin；不能要求先持有登录后才取得的 CSRF。登录后使用 HttpOnly、SameSite=Strict 会话 Cookie；HTTPS 使用 Secure，loopback HTTP 开发例外必须显式限制。此后的状态修改（包括退出）使用会话 CSRF token 并验证 Origin，身份与流资源仍按用户/会话授权。
+登录页只需输入部署令牌。通过允许的 Origin 访问 GET /auth/status，服务端校验 Bearer 并签发 HttpOnly、SameSite=Strict 的同源 Cookie。HTTPS 下使用 Secure。受保护的写请求验证 Origin，退出清除本机 Cookie。令牌轮换并重启后所有旧凭据失效。
 
 原生 audio 请求不能依赖 JavaScript 设置自定义 Authorization 头；streamUrl 在本期为可用会话 Cookie 访问的同源地址。地址虽不可预测也不等于获得授权。不要把整首歌 fetch 为 Blob 绕过流鉴权，不通过通配 CORS 解决开发代理问题。
 
@@ -106,7 +105,7 @@ byteRange 仅用于真正可随机访问的稳定表示。timeRestart 通过 POS
 | E2E-01 | 空数据目录启动，登录，扫描测试目录 | 页面显示真实文件；重启后无需重新扫描才能列出已入库内容 |
 | E2E-02 | P3 已验证格式，点击播放、暂停、恢复、定位到中段 | 声音及进度正确，网络确为流式读取，定位走有效 Range |
 | E2E-03 | 连续快速切换 A/B/A，取消旧请求 | 最终只播放最新选择，无旧音频突然恢复 |
-| E2E-04 | 不支持直放的合法测试音频，要求 Server DSP | 返回处理描述，处理后有声播放，DSP 改变可测且未改原文件 |
+| E2E-04 | 不支持直放的合法测试音频，在播放端调整音效 | 返回处理描述，处理后有声播放，本机音效变化可测，原文件和其他设备输出保持原样 |
 | E2E-05 | P4 定位到非零位置，再迅速定位第二次 | 新 attempt/URL 生效，显示曲目时间，晚响应不倒退 |
 | E2E-06 | 会话失效、文件消失、NAS 失挂、FFmpeg 缺失 | 显示可理解状态，无无限重试或清空音乐库 |
 | E2E-07 | 使用另一用户/会话访问已知 streamUrl 或媒体对象 | 请求被拒绝，不泄露磁盘路径和凭据 |

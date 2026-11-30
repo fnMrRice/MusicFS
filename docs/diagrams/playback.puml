@@ -6,7 +6,7 @@ participant "Server" as Server
 participant "授权音频来源（外部边界）" as Source
 
 Client -> Server : GET /api/v1/control 升级 WS\nCookie / Origin / musicfs.control.v1
-Client -> Server : 首帧 auth + csrfToken（5 秒内）
+Client -> Server : 首帧 auth（5 秒内）
 Server --> Client : ready / instanceId / 心跳配置
 User -> Client : 播放录音
 Client -> Server : WS request: POST /playback/sessions\nbody + idempotencyKey + id

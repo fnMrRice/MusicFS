@@ -7,8 +7,6 @@ package "Server" {
   note right of [格式协商]
     dspExecution=client
     会话、定位、恢复均跳过音效与声道扩展
-    audioDSP.enabled 默认 false
-    audioChannels.enabled 默认 false
   end note
 }
 package "Web 浏览器" {
@@ -20,10 +18,10 @@ package "Web 浏览器" {
   [淡出淡入\n切歌 / 暂停 / 跳转] --> [末端音量 / 输出]
   [设置页] --> [本地效果链\n增益 / EQ / 压缩 / 混响] : 实时调参 / 增删 / 重排 / 旁路
   [设置页] --> [本地输出布局\n可选立体声环绕扩展] : 实时切换 / 受设备声道数限制
-  [设置页] --> [浏览器配置\n按账号分别保存] : 保存
-  note bottom of [浏览器配置\n按账号分别保存]
-    音效按实例隔离；输出按稳定 API 地址隔离，
-    服务端重启后保留输出偏好。
+  [设置页] --> [浏览器配置\n按服务地址保存在本机] : 保存
+  note bottom of [浏览器配置\n按服务地址保存在本机]
+    音效与输出均按服务地址保存在当前浏览器，
+    服务端重启后仍可使用。
   end note
   note right of [本地输出布局\n可选立体声环绕扩展]
     默认跟随音源，环绕扩展关闭
