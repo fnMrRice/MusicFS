@@ -44,7 +44,7 @@ note bottom of host
   FFmpeg / ffprobe / fpcalc 可作为外部工具运行
 end note
 note bottom of bundle
-  九种兼容命令入口保留，默认不启动
+  可选进程入口包含 --plugin cdrip，默认不启动
   新四类算法不增加外部进程入口
   显式分拆构建保留独立文件
 end note

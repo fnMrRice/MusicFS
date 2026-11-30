@@ -58,7 +58,7 @@ Server 的业务适配按可信注册能力与公共接口执行：插件提供�
 
 在线歌单支持单曲、多选和整单下载。Web 在提交时展示来源插件声明的音质，Server 将所选音质和当前账号绑定到后台任务，逐首下载到同一缓存，并记录每首实际保存的版本或失败原因。中断的任务可在服务端重启后继续。
 
-Server 来源插件 ID 统一为 `musicfs.plugin.source.xxx`，解码与音频处理插件统一为 `musicfs.plugin.decoder.xxx`；本地歌词/封面插件保留 `musicfs.scraper.local`。每个插件必须在握手中提供显示别名 `plugin.name`、译名和 `supportsMultipleInstances` 声明，管理接口返回这些信息；本地音乐、FFmpeg 和 NCM 只允许一个配置实例，四个在线平台及本地歌词/封面插件支持多实例。插件实例使用稳定 UUID，与插件 ID 和显示别名分离；在线实例名称取当前已校验账号的用户名，未登录时回退插件别名。客户端按声明展示插件与账号，不以 UUID 作为标题。旧命名、UUID 迁移及配套升级要求见 [Server 插件身份与名称](../server/docs/plugins/plugin-identity.md)。
+专用音乐来源插件使用 `musicfs.plugin.source.xxx`，CD 专辑插件以自己的 `musicfs.plugin.content.cd_album` 身份同时提供抓轨目录来源，解码与音频处理插件统一为 `musicfs.plugin.decoder.xxx`；本地歌词/封面插件保留 `musicfs.scraper.local`。每个插件必须在握手中提供显示别名 `plugin.name`、译名和 `supportsMultipleInstances` 声明，管理接口返回这些信息；本地音乐、FFmpeg 和 NCM 只允许一个配置实例，四个在线平台及本地歌词/封面插件支持多实例。插件实例使用稳定 UUID，与插件 ID 和显示别名分离；在线实例名称取当前已校验账号的用户名，未登录时回退插件别名。客户端按声明展示插件与账号，不以 UUID 作为标题。旧命名、UUID 迁移及配套升级要求见 [Server 插件身份与名称](../server/docs/plugins/plugin-identity.md)。
 
 Server 插件和实例停用只保存配置，重启 Server 后生效；当前 Worker、任务、播放及新工作准入保持。启用和实例设置仍可动态应用。管理快照及操作的 `restartRequired` 与实例 `RESTART_REQUIRED` 原因区分保存意图和运行状态；待重启时 `effectiveEnabled` 按当前运行开关计算，`appliedRevision` 不推进至新修订。旧 `mode=drain/force` 仅兼容接受，不再排空或取消。客户端不得凭保存开关或操作 succeeded 宣称已经停用，见[Server 插件管理](../server/docs/plugins/plugin-management.md)。
 
@@ -86,7 +86,7 @@ Server 内置插件与宿主共享进程，取消和退出依靠协作，不具�
 
 ## 2. 跨端职责与可见能力
 
-作品库依次提供曲目列表、CD专辑、ASMR、电台。后面三项由独立内容插件声明。ASMR 与电台各自浏览，CD 专辑可按作品选择将已导入的音轨同时显示在普通曲目列表，默认关闭。各库共享来源身份、文件授权和播放链。当前支持本地文件、作品包目录及附件，自动包同步和 CUE 分段播放属于后续阶段。[本地音频作品库与内容插件扩展](content-library.md)
+作品库依次提供曲目列表、CD专辑、ASMR、电台。后面三项由独立内容插件声明。ASMR 与电台各自浏览，CD 专辑可按作品选择将已导入的音轨同时显示在普通曲目列表，默认关闭。各库共享来源身份、文件授权和播放链。CD 专辑插件自行提供目录浏览、抓轨包导入和音轨播放。Web 可在创建专辑时读取 CUE、EAC 日志和封面，通过文字搜索或 CTDB、GD3 光盘目录匹配填入资料，并记住上次选定的目录。自动包同步和 CUE 分段播放属于后续阶段。[本地音频作品库与内容插件扩展](content-library.md)
 
 Server 汇集本地音乐文件、已挂载 NAS 与在线平台来源，提供统一音乐库、歌单、来源选择和音频交付；桌面、Web 与 Android 客户端负责展示、用户操作和播放。Local Files Provider 属于首版范围：这里的“本地”指 Server 可访问的文件系统，远程 Client 的本机路径不能直接交给远程 Server 读取。客户端上传或共享整首音频若需要，另行设计。
 
