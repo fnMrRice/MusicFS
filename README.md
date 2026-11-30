@@ -65,6 +65,9 @@ Compose 从本地源码构建一个 Alpine Linux 镜像，由 Go 服务端同时
 | 容器路径 | 内容 | 宿主机配置 |
 | --- | --- | --- |
 | `/music/local` | 本地曲库，只读 | `MUSICFS_LOCAL_DIR` 可选，默认 `./music/local` |
+| `/music/albums` | CD 抓轨文件，只读 | `MUSICFS_ALBUMS_DIR` 可选，默认 `./music/albums` |
+| `/music/asmr` | ASMR 作品包，只读 | `MUSICFS_ASMR_DIR` 可选，默认 `./music/asmr` |
+| `/music/radio` | 电台录音，只读 | `MUSICFS_RADIO_DIR` 可选，默认 `./music/radio` |
 | `/music/online` | 在线下载与播放缓存，可读写 | `MUSICFS_ONLINE_DIR` 必填，指向已创建的专用目录 |
 | `/web` | 构建好的网页和静态资源 | 随镜像交付 |
 | `/data` | `musicfs.sqlite`、插件状态、封面、配置和证书 | 由 `musicfs-state` 命名卷持久保存 |
@@ -88,6 +91,10 @@ docker compose exec musicfs openssl x509 -in /data/config/tls/server.crt -noout 
 如果容器运行在远程 Linux 主机上，可以在自己的电脑执行 `ssh -N -L 8443:127.0.0.1:8443 user@host`，将 `user@host` 换成实际 SSH 登录地址，然后在本机浏览器打开同一网址。
 
 在网页的 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择 `/music/local` 或其子目录，保存即可扫描。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
+
+要导入 CD 抓轨、ASMR 或电台录音，先在「添加本地目录」中添加对应的挂载目录，再进入相应作品的详情页，点击「导入 CD 抓轨」或「导入本地副本」，选中该作品的文件夹并确认导入。
+
+已有数据卷会保留原来的 `/data/config/server.yaml`。更新模板时，在该文件的本地音乐插件实例 `permissions.readDirectories` 列表中追加 `/music/albums`、`/music/asmr` 和 `/music/radio`，然后运行 `docker compose up -d --build --force-recreate`，使新挂载和目录授权同时生效。
 
 `docker compose down` 停止服务并保留数据，`docker compose up -d` 可再次启动。
 

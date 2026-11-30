@@ -8,6 +8,9 @@ services:
     volumes:
       - musicfs-state:/data
       - "${MUSICFS_LOCAL_DIR:-./music/local}:/music/local:ro"
+      - "${MUSICFS_ALBUMS_DIR:-./music/albums}:/music/albums:ro"
+      - "${MUSICFS_ASMR_DIR:-./music/asmr}:/music/asmr:ro"
+      - "${MUSICFS_RADIO_DIR:-./music/radio}:/music/radio:ro"
       - type: bind
         source: "${MUSICFS_ONLINE_DIR:?Set MUSICFS_ONLINE_DIR to an existing writable directory}"
         target: /music/online

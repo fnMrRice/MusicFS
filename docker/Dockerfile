@@ -23,7 +23,7 @@ FROM docker.io/library/alpine:3.23
 RUN apk add --no-cache ca-certificates curl ffmpeg openssl \
     && addgroup -S -g 10001 musicfs \
     && adduser -S -D -H -u 10001 -G musicfs -h /data musicfs \
-    && mkdir -p /data/config /music/local /music/online \
+    && mkdir -p /data/config /music/local /music/albums /music/asmr /music/radio /music/online \
     && chown -R musicfs:musicfs /data /music/online
 COPY --from=server /out/musicfs /usr/local/bin/musicfs
 COPY --from=web /build/web/dist/ /web/
