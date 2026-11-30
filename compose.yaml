@@ -1,0 +1,27 @@
+services:
+  musicfs:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - musicfs-state:/data
+      - "${MUSICFS_LOCAL_DIR:-./music/local}:/music/local:ro"
+      - type: bind
+        source: "${MUSICFS_ONLINE_DIR:?Set MUSICFS_ONLINE_DIR to an existing writable directory}"
+        target: /music/online
+        bind:
+          create_host_path: false
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+
+volumes:
+  musicfs-state:

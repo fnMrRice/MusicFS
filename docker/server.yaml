@@ -1,0 +1,30 @@
+configVersion: 1
+listen: '0.0.0.0:8443'
+allowedOrigins: ['https://localhost:8443', 'https://127.0.0.1:8443']
+tlsCert: '/data/config/tls/server.crt'
+tlsKey: '/data/config/tls/server.key'
+webRoot: '/web'
+dataRoot: '/data'
+cacheRoot: '/music/online'
+storage:
+  backend: sqlite
+discovery:
+  enabled: false
+# 从编译内目录补齐其他官方插件，容器内无需外部插件程序。
+pluginBundle: ''
+plugins:
+  - pluginId: musicfs.plugin.source.localfiles
+    execution: builtin
+    enabled: true
+    instances:
+      - instanceId: b1548e96-3081-5c9c-8376-bf290e369d51
+        enabled: true
+        permissions: {readDirectories: ['/music/local']}
+        config: {}
+  - pluginId: musicfs.plugin.decoder.ffmpeg
+    execution: builtin
+    enabled: true
+    instances:
+      - instanceId: 16b003e5-1bab-52bb-be10-0e83ec1c40ea
+        enabled: true
+        config: {ffmpegPath: '/usr/bin/ffmpeg', ffprobePath: '/usr/bin/ffprobe'}

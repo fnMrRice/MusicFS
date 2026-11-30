@@ -56,6 +56,43 @@ MusicFS 每个服务实例管理一份共享曲库。所有设备使用同一登
 
 官方插件随服务端构建，默认在主进程内运行。登录后可在「设置 → 插件管理」查看实例状态与配置。[内置插件目录](https://github.com/fnMrRice/MusicFS-server/tree/main/plugins) · [刮削插件与资料来源](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/provider-api-sources.md)
 
+## 用 Docker Compose 运行
+
+Compose 从本地源码构建一个 Alpine Linux 镜像，由 Go 服务端同时提供网页和 API。Windows 上请使用 Linux 容器模式。本机运行无需 Docker Hub 账号。
+
+先将根目录的 `.env.example` 复制为 `.env`，填写宿主机目录。容器使用以下布局。
+
+| 容器路径 | 内容 | 宿主机配置 |
+| --- | --- | --- |
+| `/music/local` | 本地曲库，只读 | `MUSICFS_LOCAL_DIR` 可选，默认 `./music/local` |
+| `/music/online` | 在线下载与播放缓存，可读写 | `MUSICFS_ONLINE_DIR` 必填，指向已创建的专用目录 |
+| `/web` | 构建好的网页和静态资源 | 随镜像交付 |
+| `/data` | `musicfs.sqlite`、插件状态、封面、配置和证书 | 由 `musicfs-state` 命名卷持久保存 |
+
+使用示例中的 `./music/online` 时，Windows PowerShell 可执行 `New-Item -ItemType Directory -Force ./music/online`。常规 Linux Docker 可执行 `sudo install -d -m 0750 -o 10001 -g 10001 ./music/online`。如果使用已有目录，请授予容器用户（UID/GID 10001）写权限；启用用户命名空间时，按映射后的宿主 UID/GID 授权。本地曲库与在线缓存请使用不同的目录。
+
+在仓库根目录启动并读取登录令牌。
+
+```sh
+git submodule update --init server web
+docker compose up -d --build --wait
+docker compose exec musicfs cat /data/config/admin-token
+```
+
+打开 <https://localhost:8443>，用最后一条命令显示的登录令牌登录。默认端口仅供本机访问。首次启动会生成有效期一年的本机自签名证书，浏览器提示时可用以下命令核对 SHA-256 指纹。续期时，将包含 `localhost` 的新证书和私钥写入数据卷 `config/tls/server.crt` 和 `config/tls/server.key`，然后执行 `docker compose restart`。
+
+```sh
+docker compose exec musicfs openssl x509 -in /data/config/tls/server.crt -noout -fingerprint -sha256
+```
+
+如果容器运行在远程 Linux 主机上，可以在自己的电脑执行 `ssh -N -L 8443:127.0.0.1:8443 user@host`，将 `user@host` 换成实际 SSH 登录地址，然后在本机浏览器打开同一网址。
+
+在网页的 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择 `/music/local` 或其子目录，保存即可扫描。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
+
+`docker compose down` 停止服务并保留数据，`docker compose up -d` 可再次启动。
+
+本地镜像的内置插件版本号取自 Server SDK 的版本清单。制作发布镜像时，在 `server/` 运行 `go run ./scripts/pluginversions`，将输出作为构建参数 `MUSICFS_PLUGIN_LDFLAGS` 传入，以使用该提交对应的插件发布版本号。
+
 ## 从源码运行
 
 构建 Web 和 Server 需要 Git LFS、Go、Node.js 和 npm。版本要求与构建参数见[打包说明](docs/packaging.md)。
