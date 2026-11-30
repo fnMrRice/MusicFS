@@ -45,8 +45,6 @@ track ||--o{ source
 entity "歌单条目" as entry {
   * 歌单 ID、条目 ID
   * 曲目 ID
-  强制来源 ID
 }
 track ||--o{ entry
-source |o--o{ entry : 指定版本
 @enduml
