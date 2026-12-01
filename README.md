@@ -90,11 +90,11 @@ docker compose exec musicfs openssl x509 -in /data/config/tls/server.crt -noout 
 
 如果容器运行在远程 Linux 主机上，可以在自己的电脑执行 `ssh -N -L 8443:127.0.0.1:8443 user@host`，将 `user@host` 换成实际 SSH 登录地址，然后在本机浏览器打开同一网址。
 
-在网页的 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择 `/music/local` 或其子目录，保存即可扫描。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
+在网页的 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择 `resource://local` 或其子目录，保存即可扫描容器挂载的 `/music/local`。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
 
-要导入 CD 抓轨、ASMR 或电台录音，先在「添加本地目录」中添加对应的挂载目录，再进入相应作品的详情页，点击「导入 CD 抓轨」或「导入本地副本」，选中该作品的文件夹并确认导入。
+要导入 CD 抓轨，可在 CD 专辑插件的目录设置中选择 `resource://albums`。要导入 ASMR 或电台录音，可在本地音乐中选择 `resource://asmr` 或 `resource://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
 
-已有数据卷会保留原来的 `/data/config/server.yaml`。更新模板时，在该文件的本地音乐插件实例 `permissions.readDirectories` 列表中追加 `/music/albums`、`/music/asmr` 和 `/music/radio`，然后运行 `docker compose up -d --build --force-recreate`，使新挂载和目录授权同时生效。
+已有数据卷会保留 `/data/config/server.yaml`。更新时，把旧的本地音乐实例 `permissions.readDirectories` 改为顶层 `resourceLocations`，为每个原授权目录配置一个 `file` 位置并删除该实例的 `permissions`。运行 `docker compose up -d --build --force-recreate` 后，在「音乐源 → 本地音乐」选择要扫描的位置或子目录。[容器配置示例](docker/server.yaml)
 
 `docker compose down` 停止服务并保留数据，`docker compose up -d` 可再次启动。
 
@@ -117,7 +117,7 @@ cd MusicFS
 | Windows x64（PowerShell） | `./scripts/package.ps1` | `./deploy/musicfs-windows-amd64/start.bat` |
 | Linux x64（Shell） | `sh scripts/package.sh` | `sh deploy/musicfs-linux-amd64/start.sh` |
 
-打开 <http://127.0.0.1:8080>，用启动脚本生成的登录令牌登录。进入 **设置 → 音乐源 → 本地音乐 → 添加本地目录**，从已授权的目录中选择音乐文件夹。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录、目录授权与音频工具](docs/packaging-start.md)
+首次启动后，在发布包的 `configs/server.yaml` 中配置 `resourceLocations` 并重启服务。打开 <http://127.0.0.1:8080>，用启动脚本生成的令牌登录，在 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择音乐文件夹。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录与资源位置配置](docs/packaging-start.md)
 
 ## 客户端与服务端
 

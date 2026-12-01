@@ -19,7 +19,7 @@
 
 本地音乐目录使用以下流程：
 
-1. 默认允许当前 Server 运行用户的 Music 目录；Windows 首次启动还会检查各磁盘根目录下的常见音乐下载目录。「设置 → 插件管理」的本地音乐摘要显示“n 个允许访问的目录”，初次没有已添加的音乐目录。若需调整允许范围，停止服务并编辑 `configs/server.yaml` 中 `musicfs.plugin.source.localfiles` 的唯一实例，设置 `permissions.readDirectories`，例如 `['D:/Music']`，再重启生效；实例 ID 为 UUID，相对路径以配置文件所在目录为基准。
+1. 在 `configs/server.yaml` 的顶层 `resourceLocations` 中添加位置，例如 `[{id: collection, protocol: file, root: 'D:/Music'}]`，重启服务。「设置 → 插件管理 → 本地文件读取」显示 `resource://collection`。已有配置需将本地音乐实例的 `permissions.readDirectories` 移到资源位置，并删除该实例的 `permissions`。
 2. 使用管理员账号打开 Web「设置 → 音乐源」，点击「本地音乐」标题右侧的「添加本地目录」。弹窗目录树只能展开并选择允许访问的根或子目录；已添加目录显示在标题下方，每行右侧用减号删除、用编辑修改该目录的名称与查找设置。递归启用时默认不限深度；「高级选项」内勾选「限制递归深度」后可编辑数字，未限制或填 0 表示全部递归。默认跳过点开头及 Windows 隐藏项，并遵循 .nomedia 跳过标记所在目录及子树。配置保存到 Server 数据库，不回写 YAML；添加或编辑成功后自动扫描。删除目录配置不删除文件或撤销访问授权。也可使用目录浏览与配置 API，完整示例见源码仓库的 [插件配置说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/plugin-configuration.md)。
 3. 自动扫描所有已添加目录并沿用各目录的查找设置，页面显示排队、扫描进度和结果；完成后刷新曲库，可直接返回「曲目列表」查看。需要重新扫描时，点击「音乐源 → 本地音乐」标题行的「扫描音乐」。扫描中不能重复提交，刷新页面后可继续查看当前任务；连接异常时点击「继续确认扫描结果」，不会另建重复任务。尚未添加目录或本地音乐未就绪时，先按页面提示完成配置。
 

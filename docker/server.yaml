@@ -6,6 +6,11 @@ tlsKey: '/data/config/tls/server.key'
 webRoot: '/web'
 dataRoot: '/data'
 cacheRoot: '/music/online'
+resourceLocations:
+  - {id: local, protocol: file, root: '/music/local'}
+  - {id: albums, protocol: file, root: '/music/albums'}
+  - {id: asmr, protocol: file, root: '/music/asmr'}
+  - {id: radio, protocol: file, root: '/music/radio'}
 storage:
   backend: sqlite
 discovery:
@@ -19,8 +24,14 @@ plugins:
     instances:
       - instanceId: b1548e96-3081-5c9c-8376-bf290e369d51
         enabled: true
-        permissions:
-          readDirectories: ['/music/local', '/music/albums', '/music/asmr', '/music/radio']
+        config: {}
+  - pluginId: musicfs.plugin.content.cd_album
+    execution: builtin
+    enabled: true
+    instances:
+      - instanceId: b2a29f99-13d2-5345-b074-3f41be3cd3b0
+        enabled: true
+        permissions: {readDirectories: ['resource://albums']}
         config: {}
   - pluginId: musicfs.plugin.decoder.ffmpeg
     execution: builtin
