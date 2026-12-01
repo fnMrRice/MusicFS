@@ -82,7 +82,7 @@ sh scripts/package.sh --skip-install
 
 ```text
 musicfs-windows-amd64/
-  bin/                         musicfs.exe 与 musicfs-plugins.exe
+  bin/                         musicfs.exe 与 musicfs-plugin-local.wasm
   web/                         Web 静态文件
   configs/server.example.yaml  安装配置示例
   configs/server.schema.json   配置 Schema

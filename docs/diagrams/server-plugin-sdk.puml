@@ -1,5 +1,5 @@
 @startuml
-title MusicFS 官方内置主进程与源码模块边界
+title MusicFS Server 插件执行与源码模块边界
 skinparam componentStyle rectangle
 
 package "Server 仓库（私有）" {
@@ -8,13 +8,12 @@ package "Server 仓库（私有）" {
     component "受信任内置装配\n每实例 / 任务独立上下文" as builtin
   }
   component "独立 Go SDK\n协议 / DTO / 校验 / Provider\ninprocess / tagformat / contenttransform" as sdk
-  component "可选 musicfs-plugins 程序\nplugins/unified / --plugin 角色选择" as bundle
-  component "本地源 / 解码 / 刮削\nSQLite / 转码实现" as local
+  component "本地音乐来源\nmusicfs-plugin-local.wasm" as sandbox
+  component "CD 专辑 / 解码 / 刮削\nSQLite / 转码实现" as local
   component "analysis/chromaprint / tags/flac\nmatching/standard / transform/thumbnail" as algorithms
   package "独立在线插件 Go 模块" {
     component "网易云 / QQ 音乐 / Apple Music 驱动" as platforms
     component "在线装配包\nonline/unified" as unified
-    component "可选在线独立 / 统一程序" as onlinecmd
   }
 }
 
@@ -23,14 +22,11 @@ host --> builtin : 固定身份 / 显式组装
 builtin ..> local : 链接内置实现
 builtin ..> unified : 链接在线实现
 builtin ..> algorithms : Go 接口注入
-bundle ..> sdk : 编译依赖
-bundle ..> local : 装配
-bundle ..> unified : 复用在线装配
+sandbox ..> sdk : 编译依赖
 platforms ..> sdk : 仅 SDK 和插件模块代码
 unified ..> platforms : 平台工厂
 unified ..> sdk : 编译依赖
-onlinecmd ..> unified : 装配
-host <--> bundle : 仅 execution: process\n角色协议 / stdio
+host <--> sandbox : WASI / JSON-RPC\n配置、私有状态与授权资源
 
 note bottom of sdk
   不反向依赖 Server 实现或平台 HTTP
@@ -38,14 +34,12 @@ note bottom of sdk
   四类内置接口不等于任意第三方加载
 end note
 note bottom of host
-  官方内置实现全部运行在主进程
-  默认仅启动 musicfs，不依赖插件可执行文件
-  共享地址空间；协作取消，不保证插件崩溃隔离
+  每个插件身份只注册一个执行模式
+  原生编译内实现共享地址空间
   FFmpeg / ffprobe / fpcalc 可作为外部工具运行
 end note
-note bottom of bundle
-  可选进程入口包含 --plugin cdrip，默认不启动
-  新四类算法不增加外部进程入口
-  显式分拆构建保留独立文件
+note bottom of sandbox
+  宿主核验模块摘要，分配独立线性内存
+  文件与网络访问须由宿主转发
 end note
 @enduml

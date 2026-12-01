@@ -2,7 +2,7 @@
 
 每个 MusicFS 实例管理一份共享曲库。部署者配置一个登录令牌（环境变量 `MUSICFS_ACCESS_TOKEN`），持有令牌的设备均可管理整库。收藏、历史、歌单、音乐源和任务在设备间共享。平台账号属于音源实例；均衡、增益、压缩、混响和声道扩展由各播放设备自行配置并执行。
 
-状态：共同架构 v0.9，2026-11-30。本文定义 Server 与桌面 Client、Web、Android 之间共同遵守的职责边界、数据语义、协议和协作流程。Android 已有采用 Kotlin、Compose 与 Media3 的本地工程，设备验收另行记录。Server 官方内置插件统一在主进程执行。桌面 Client 同进程原生动态库和 CMake/C++23 约定仍属待实施设计。NAS 文件读取已通过 SMB、NFS 回环协议测试，实机兼容性待验收。当前交付及平台限制见[实施总览](implementation.md)、[NAS 文件读取](../server/docs/design/nas-providers.md)和 [Bilibili 来源](../server/docs/providers/bilibili.md)。
+状态：共同架构 v0.9，2026-11-30。本文定义 Server 与桌面 Client、Web、Android 之间共同遵守的职责边界、数据语义、协议和协作流程。Android 已有采用 Kotlin、Compose 与 Media3 的本地工程，设备验收另行记录。Server 按每个插件的固定声明选择执行器，本地音乐来源已迁移到 Wasm 沙箱。桌面 Client 同进程原生动态库和 CMake/C++23 约定仍属待实施设计。NAS 文件读取已通过 SMB、NFS 回环协议测试，实机兼容性待验收。当前交付及平台限制见[实施总览](implementation.md)、[NAS 文件读取](../server/docs/design/nas-providers.md)和 [Bilibili 来源](../server/docs/providers/bilibili.md)。
 
 ## 1. 文档范围与仓库分工
 
@@ -42,9 +42,9 @@ Server 使用结构化日志，默认等级为 `info`，支持 `trace/debug/info
 
 当前 Server / 插件 / 最小 Web 的交付顺序与联合验收见[分阶段实施总览](implementation.md)。本文保持长期契约，具体模块和实现步骤由对应仓库维护。
 
-Server 的 Go 插件协议与公共模型为独立 SDK 模块，仍由 Server 仓库维护；在线平台实现保留独立 Go 模块，并编入 Server 的官方内置装配。音乐源、数据库、解码、刮削和媒体算法插件都在 Server 主进程运行，各实例保持独立配置、账号状态、上下文和通信边界。默认运行不需要插件可执行文件；`musicfs-plugins`、单平台和单用途入口只用于显式选择 `execution: process` 的外部进程兼容模式，不自动为内置插件派生进程。FFmpeg、ffprobe、fpcalc 等受控工具仍可按任务启动外部程序。模块、发布兼容与旧配置迁移见 [Server SDK](../server/docs/plugins/plugin-sdk.md)，依赖关系见 [模块图](diagrams/server-plugin-sdk.puml)。默认装配、显式禁用和待配置状态见 [Server 配置](../server/docs/operations/configuration.md)，界面不得将 `pending_configuration` 显示为已就绪。
+每个 Server 插件在可信声明中固定一种执行模式。Local Files 的唯一制品是 `musicfs-plugin-local.wasm`，由 Server 在 WASI 沙箱中运行。现有在线来源、CD 专辑、解码、刮削与数据库按各自已注册的原生实现运行。部署文件只配置实例和授权。沙箱插件通过宿主读取配置、实例私有数据库、授权资源和网络目标。FFmpeg、ffprobe、fpcalc 由原生实现按任务调用。[执行与授权](../server/docs/plugins/execution.md) · [模块图](diagrams/server-plugin-sdk.puml)
 
-Server 部署配置不指定实例 `role`；角色来自插件握手的 `Manifest.roles`，宿主校验后使用。名称与译名同样由插件声明，实例配置的可选 `name` 只表示管理员别名，示例与自动发现不预填名称。管理 API 的角色字段保持兼容。
+Server 校验插件提供的 `id`、多语言 `name` 和 `description`、`type[]` 和 `execution`。角色握手还声明可调用的业务方法。管理员可单独设置实例显示名，管理接口提供只读执行模式。
 
 Server 的业务适配按可信注册能力与公共接口执行：插件提供目录配置、登录方式、资源校验规则及音频、刮削、分析、标签处理实现，宿主保留权限、调度和发布责任。新增受信任实现可以注册替换，无需在业务流程增加官方插件 ID 分支；这不包含第三方动态安装。指纹契约使用通用分析器身份，旧证据由数据库迁移归档，需显式重算，不与新身份混用；客户端与 Server 的精确变更见 [Server 插件架构](../server/docs/plugins/plugin-architecture.md)及对应协议。
 
@@ -58,7 +58,7 @@ Server 的业务适配按可信注册能力与公共接口执行：插件提供�
 
 在线歌单支持单曲、多选和整单下载。Web 在提交时展示来源插件声明的音质，Server 将所选音质和当前账号绑定到后台任务，逐首下载到同一缓存，并记录每首实际保存的版本或失败原因。中断的任务可在服务端重启后继续。
 
-专用音乐来源插件使用 `musicfs.plugin.source.xxx`，CD 专辑插件以自己的 `musicfs.plugin.content.cd_album` 身份同时提供抓轨目录来源，解码与音频处理插件统一为 `musicfs.plugin.decoder.xxx`；本地歌词/封面插件保留 `musicfs.scraper.local`。每个插件必须在握手中提供显示别名 `plugin.name`、译名和 `supportsMultipleInstances` 声明，管理接口返回这些信息；本地音乐、FFmpeg 和 NCM 只允许一个配置实例，四个在线平台及本地歌词/封面插件支持多实例。插件实例使用稳定 UUID，与插件 ID 和显示别名分离；在线实例名称取当前已校验账号的用户名，未登录时回退插件别名。客户端按声明展示插件与账号，不以 UUID 作为标题。旧命名、UUID 迁移及配套升级要求见 [Server 插件身份与名称](../server/docs/plugins/plugin-identity.md)。
+专用音乐来源插件使用 `musicfs.plugin.source.xxx`，CD 专辑插件以自己的 `musicfs.plugin.content.cd_album` 身份同时提供抓轨目录来源，解码与音频处理插件统一为 `musicfs.plugin.decoder.xxx`；本地歌词/封面插件保留 `musicfs.scraper.local`。每个插件必须在握手中提供含 `common` 和译名的 `plugin.name`和 `supportsMultipleInstances` 声明，管理接口返回这些信息；本地音乐、FFmpeg 和 NCM 只允许一个配置实例，四个在线平台及本地歌词/封面插件支持多实例。插件实例使用稳定 UUID，与插件 ID 和显示别名分离；在线实例名称取当前已校验账号的用户名，未登录时回退插件别名。客户端按声明展示插件与账号，不以 UUID 作为标题。旧命名、UUID 迁移及配套升级要求见 [Server 插件身份与名称](../server/docs/plugins/plugin-identity.md)。
 
 Server 插件和实例停用只保存配置，重启 Server 后生效；当前 Worker、任务、播放及新工作准入保持。启用和实例设置仍可动态应用。管理快照及操作的 `restartRequired` 与实例 `RESTART_REQUIRED` 原因区分保存意图和运行状态；待重启时 `effectiveEnabled` 按当前运行开关计算，`appliedRevision` 不推进至新修订。旧 `mode=drain/force` 仅兼容接受，不再排空或取消。客户端不得凭保存开关或操作 succeeded 宣称已经停用，见[Server 插件管理](../server/docs/plugins/plugin-management.md)。
 
@@ -76,13 +76,13 @@ SQLite 或 PostgreSQL 保存曲库和插件实例状态。数据库插件负责�
 
 四类新增内置算法通过 Go 接口注入：音频分析为 `plugins/analysis/chromaprint`，接入 `fingerprintworker.Extractor`；标签格式为 `plugins/tags/flac`，接入 `sdk/tagformat.Format`；匹配评分为 `plugins/matching/standard`，接入 `candidates.Scorer`；内容变换为 `plugins/transform/thumbnail`，接入 `sdk/contenttransform.Thumbnailer`。当前分别实现已有 Chromaprint 指纹、FLAC 标签重写、标准候选评分、PNG/JPEG 缩略图，不代表 BPM/调性、ID3/MP4、任意评分模型或歌词对齐已经实现。插件发行版本独立声明，但内置版本随 Server 重新构建和交付；不提供任意第三方代码加载。授权、任务、资产版本、人工确认、原件替换和结果发布仍由宿主负责。
 
-插件管理的功能分类与上述接口分工分别声明：Chromaprint 指纹提取和标准录音匹配归入“音频分析”（`audio-analysis`）；本地元数据提取、标签格式和封面缩略图归入“元数据”（`metadata`）。分类由 Server 的插件身份声明提供，Web 按声明展示与筛选；标准录音匹配仍保留原名称、候选评分及设置能力。
+插件管理的功能分类与上述接口分工分别声明：Chromaprint 指纹提取和标准录音匹配归入“音频分析”（`audio-analysis`）；本地元数据提取、标签格式和封面缩略图归入“元数据”（`metadata`）。插件管理页获取声明、实际授权和配置值，依赖提供者的启停在重启后统一生效。分类由 Server 的插件身份声明提供，Web 按声明展示与筛选；标准录音匹配仍保留原名称、候选评分及设置能力。
 
 可替换的来源适配、媒体算法、格式处理、外观与控制接入优先使用有版本的插件接口；身份、授权、状态所有权、事务发布和生命周期协调留在宿主。现有 C/S 架构支持这个方向，但“允许扩展”不代表“当前 SDK 已接受所有插件类型”：新增角色和扩展 NAS/在线音频资源通道须先补对应宿主契约，具体缺口见[跨端插件边界](plugin-boundaries.md)。
 
 Client 原生插件统一在 Rust 原生宿主的同一进程内加载，Windows 为 DLL、macOS 为 dylib、Linux 为 so，不设置 PluginWorker、插件子进程或独立音频引擎进程。主题仍为声明式资源包。Client 不提供插件卸载，已加载库保留到进程退出；插件启用、停用、更新和回滚保存为期望设置，统一重启后生效，界面区分当前状态与下次启动状态。插件宿主仍属后续实施阶段。插件故障可能终止整个 Client，清单权限不是原生代码沙箱。
 
-Server 内置插件与宿主共享进程，取消和退出依靠协作，不具备插件崩溃、内存破坏或卡死隔离；不能通过强杀插件线程保证服务继续运行。只有显式配置的外部进程插件使用独立进程与回收机制，进程隔离仍不等于操作系统权限沙箱。需要 C++ 的插件与自有适配层统一用 CMake/C++23 开发；Client 通过版本化 C ABI 加载，未来 Server 内置 C++ 适配也必须留在主进程，具体桥接尚待实现与验证。外部 C++ 可执行插件可按显式进程模式适配已有 IPC。两端可复用算法源码，但独立构建、适配、发布和验收；不承诺共用 DLL，也不将现有 Go/Rust/TypeScript 实现统一改写为 C++。
+Server 隔离 Wasm 线性内存并控制所有宿主调用。编译内的原生代码与 Server 共享地址空间，取消和回收依赖协作。需要 C++ 的插件及适配层统一使用 CMake/C++23。Client 通过版本化 C ABI 加载，Server 的 C++ 桥接仍待实现。
 
 ## 2. 跨端职责与可见能力
 
@@ -256,7 +256,7 @@ WebSocket 已取代原 `/events` SSE。通知只携带公开状态或资源变�
 
 各客户端上报实际可用的 codec、container、MIME、传输方式、定位能力。Server 选择可交付的来源与输出：兼容且无需处理时直接播放或字节代理；需要兼容转码时使用 Server 插件链输出。播放契约分别接受浏览器的 `htmlAudio` 和原生播放器的 `nativeHttp`，返回描述携带协商后的传输类型。Android 按本机支持的格式上报，详见 [Android 原生播放接入](../android/docs/server-playback.md)。
 
-NCM 由 Server 的内置 `audio.decrypt` 插件解除外层容器，保留内部编码字节；纯解密交付为 `proxy`，需要兼容转码时再进入处理链并返回 `processed`。`effectiveProcessing` 的 `ncmDecrypt` 项标明服务端解密，不能据此宣称应用了增益等 DSP。内置插件在主进程内通过独立通信流保留版本化 JSON-RPC 控制语义，显式外部模式才使用 stdio；控制面只传任务与资源描述。音频正文走独立、受任务授权约束的私有二进制通道，由 Server 管理取消与回收。Client / Web 只访问 Server 返回的受鉴权播放地址，不直接连接插件数据通道。配置、协议和已验证范围见 [Server NCM 插件](../server/docs/playback/ncm.md)，不由本节扩大其他格式或平台的实现范围。
+NCM 由 Server 的内置 `audio.decrypt` 插件解除外层容器，保留内部编码字节；纯解密交付为 `proxy`，需要兼容转码时再进入处理链并返回 `processed`。`effectiveProcessing` 的 `ncmDecrypt` 项标明服务端解密，不能据此宣称应用了增益等 DSP。原生解码插件通过独立内存流保留版本化 JSON-RPC 控制语义；控制面只传任务与资源描述。音频正文走独立、受任务授权约束的私有二进制通道，由 Server 管理取消与回收。Client / Web 只访问 Server 返回的受鉴权播放地址，不直接连接插件数据通道。配置、协议和已验证范围见 [Server NCM 插件](../server/docs/playback/ncm.md)，不由本节扩大其他格式或平台的实现范围。
 
 2026-10-22 音频编解码增量：文件头识别规则、候选扩展名和识别优先级由插件声明，Server 按优先级降序、同优先级按注册顺序轮询。插件输出可声明仍需解码，宿主重新识别该输出并选择下一层；只有插件标记无需继续解码才终止，重复输入和超过八层的链被拒绝。NCM 输出的 MP3/FLAC 会交给下一层 FFmpeg 插件，默认原生模式保留音频字节并结束宿主解码；可选择 32 位浮点或 16 位整数 PCM 输出，实际解码后进入播放处理链。FFmpeg 另外提供显式 MP3、FLAC、Opus、WAV 转码能力，自动解码不递归执行转码。后台指纹仍采用固定的标准化规格，不跟随用户播放设置。该变更不改变源文件及资产身份；客户端继续消费最终协商的播放格式，不直接访问中间 PCM。SDK、资源限制和已实现的插件装配范围见 [Server 编解码链](../server/docs/plugins/audio-codecs.md)。
 

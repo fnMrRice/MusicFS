@@ -1,5 +1,5 @@
 @startuml
-title MusicFS 插件运行边界（Server 内置同进程；Client 原生插件宿主待实现）
+title MusicFS 插件运行边界（Server 插件声明执行模式，Client 原生插件宿主待实现）
 left to right direction
 skinparam componentStyle rectangle
 
@@ -16,7 +16,7 @@ rectangle "Client：单一原生宿主进程" as Client {
   CHost --> Theme : 校验 / 加载
 }
 
-rectangle "Server 主进程：所有官方内置插件" as Server {
+rectangle "Server 主进程及可信原生组件" as Server {
   component "Go 内核\n鉴权 / Library / 事务 / Gateway" as SCore
   component "Server Plugin Host" as SHost
   component "Storage Backend\n业务契约 / 选择 / 文件保护协调" as Storage
@@ -30,17 +30,15 @@ rectangle "Server 主进程：所有官方内置插件" as Server {
   SCore --> Algorithms : 显式 Go 接口注入
 }
 
-rectangle "显式外部进程模式：默认不启动" as Workers {
-  component "可选 Provider / Scraper / Audio\n兼容入口及固定身份 / 摘要验证" as Worker
-  component "可选 SQLite Worker\n专用协议与显式部署配置" as ExternalInfrastructure
+rectangle "WASI 沙箱" as Workers {
+  component "本地音乐来源\nmusicfs-plugin-local.wasm" as Worker
 }
 
 component "受控外部工具\nFFmpeg / ffprobe / fpcalc" as Tools
 
 Core --> SCore : HTTP 查询 / 音频\nWS 播放控制 / 能力通知
 SCore --> Audio : 授权音频流 / 固定表示
-SHost <--> Worker : execution: process\nJSON-RPC / stdio / 任务二进制通道
-Storage <--> ExternalInfrastructure : 显式外部存储 / 业务 RPC
+SHost <--> Worker : execution=sandbox\nJSON-RPC / 宿主转发
 Builtin --> Tools : 有界任务 / 超时 / 清理
 Algorithms --> Tools : 指纹 / 规范化工具
 
@@ -61,8 +59,7 @@ note bottom of Server
 end note
 
 note bottom of Workers
-  仅显式配置启动，进程隔离不等于 OS 沙箱。
-  保留兼容入口不代表支持任意第三方加载。
-  C++ 外部插件仍需单独实现与验收。
+  宿主校验摘要，按实例绑定配置、私有状态和资源授权。
+  模块没有环境变量、预开目录或原始套接字。
 end note
 @enduml
