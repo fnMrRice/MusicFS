@@ -6,7 +6,7 @@ tlsKey: '/data/config/tls/server.key'
 webRoot: '/web'
 dataRoot: '/data'
 cacheRoot: '/music/online'
-# 在「本地文件读取 → 配置 → 额外可读目录」中添加需要导入的挂载目录，如 /music/local。
+# 在「本地文件读取 → 配置 → 可读目录」中添加需要导入的挂载目录，如 /music/local。
 # 远程资源可在顶层 resourceLocations 声明。
 # resourceLocations:
 #   - {id: albums, protocol: smb, host: nas.example.net, root: Music, username: reader, passwordEnv: MUSICFS_NAS_PASSWORD}

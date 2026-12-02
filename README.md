@@ -90,9 +90,9 @@ docker compose exec musicfs openssl x509 -in /data/config/tls/server.crt -noout 
 
 如果容器运行在远程 Linux 主机上，可以在自己的电脑执行 `ssh -N -L 8443:127.0.0.1:8443 user@host`，将 `user@host` 换成实际 SSH 登录地址，然后在本机浏览器打开同一网址。
 
-登录后打开 **设置 → 插件管理 → 本地文件读取 → 配置**，在「额外可读目录」中添加标识 `local` 和容器内路径 `/music/local`。然后到 **设置 → 音乐源 → 本地音乐 → 添加本地目录**，选择 `local://local` 或其子目录，保存即可扫描。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
+登录后打开 **设置 → 插件管理 → 本地文件读取 → 配置**，在「可读目录」中添加标识 `local` 和容器内路径 `/music/local`。然后到 **设置 → 音乐源 → 本地音乐 → 添加本地目录**，选择 `local://local` 或其子目录，保存即可扫描。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
 
-要导入 CD 抓轨，先在插件管理中打开「本地文件读取」配置，添加可读目录，标识填 `albums`，路径填容器内的 `/music/albums`。保存后在「设置抓轨目录」中选择 `resource://albums` 或其子目录。要导入 ASMR 或电台录音，在同一插件的「额外可读目录」中分别将 `asmr`、`radio` 映射到 `/music/asmr`、`/music/radio`，再到本地音乐中选择 `local://asmr` 或 `local://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
+要导入 CD 抓轨，先在插件管理中打开「本地文件读取」配置，添加可读目录，标识填 `albums`，路径填容器内的 `/music/albums`。保存后在「设置抓轨目录」中选择 `resource://albums` 或其子目录。要导入 ASMR 或电台录音，在同一插件的「可读目录」中分别将 `asmr`、`radio` 映射到 `/music/asmr`、`/music/radio`，再到本地音乐中选择 `local://asmr` 或 `local://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
 
 已有数据卷会保留 `/data/config/server.yaml`。升级时记下原有本机音乐目录的标识与容器路径。若由 YAML 指定本地音乐的 `musicRoots`，将其中的本机路径改为 `local://标识`，并移除该实例已废弃的 `permissions` 字段。运行 `docker compose up -d --build --force-recreate` 后，在「本地文件读取」添加可读目录；通过界面管理的扫描根可在「音乐源 → 本地音乐」重新选择。远端位置继续使用 `resourceLocations`。[容器配置示例](docker/server.yaml)
 
@@ -117,7 +117,7 @@ cd MusicFS
 | Windows x64（PowerShell） | `./scripts/package.ps1` | `./deploy/musicfs-windows-amd64/start.bat` |
 | Linux x64（Shell） | `sh scripts/package.sh` | `sh deploy/musicfs-linux-amd64/start.sh` |
 
-首次启动后，打开 <http://127.0.0.1:8080>，用启动脚本生成的令牌登录。在 **设置 → 插件管理 → 本地文件读取 → 配置 → 额外可读目录** 中添加服务器上的音乐文件夹，然后到 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 选择要扫描的目录。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录与资源位置配置](docs/packaging-start.md)
+首次启动后，打开 <http://127.0.0.1:8080>，用启动脚本生成的令牌登录。在 **设置 → 插件管理 → 本地文件读取 → 配置 → 可读目录** 中添加服务器上的音乐文件夹，然后到 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 选择要扫描的目录。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录与资源位置配置](docs/packaging-start.md)
 
 ## 客户端与服务端
 
