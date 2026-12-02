@@ -36,7 +36,7 @@ MusicFS 每个服务实例管理一份共享曲库。所有设备使用同一登
 
 | 音乐源 | 当前支持的功能 |
 | --- | --- |
-| 本地文件 | 扫描服务端获准访问的目录，读取曲目标签和音频文件供客户端播放。NAS 共享须先挂载到服务器。 |
+| 本地文件 | 扫描「本地文件读取」授权的服务器目录，或通过 SMB、NFS 等资源插件读取远程位置。 |
 | 网易云音乐 | 扫码登录后可搜索歌曲、专辑、歌手和歌单，查看每日推荐歌曲，导入与同步歌单。可向已关联的可写歌单追加网易云曲目，按账号获准的音质播放或下载完整音轨。 |
 | Bilibili（哔哩哔哩） | 无需 Bilibili 账号。用编号或链接播放、下载公开视频各分 P 的音轨和音频区曲目，也可预览、导入与同步公开收藏夹或音频歌单。 |
 | QQ 音乐 | 已接入手机 QQ 扫码授权。曲目搜索已有服务端适配，Web 暂未开放此入口。 |
@@ -54,7 +54,7 @@ MusicFS 每个服务实例管理一份共享曲库。所有设备使用同一登
 | 格式与音效 | 配置 FFmpeg 和 ffprobe 后可探测格式、解码和转码。NCM 插件可读取本地 NCM 中的 MP3 或 FLAC。增益、均衡器、压缩、混响和声道布局只在播放设备上生效。 |
 | 媒体与存储 | 可为 PNG/JPEG 封面生成缩略图。FLAC 写回默认关闭，登录后可授权在受支持的 Windows 本地 NTFS 卷上向 FLAC 文件写回歌词或封面。曲库默认使用 SQLite，也可配置 PostgreSQL。 |
 
-官方插件随服务端构建，默认在主进程内运行。登录后可在「设置 → 插件管理」查看实例状态与配置。[内置插件目录](https://github.com/fnMrRice/MusicFS-server/tree/main/plugins) · [刮削插件与资料来源](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/provider-api-sources.md)
+官方插件随服务端构建。普通本地音乐使用沙箱实现，由宿主转发对本地文件读取插件的请求。登录后可在「设置 → 插件管理」查看实例状态与配置。[内置插件目录](https://github.com/fnMrRice/MusicFS-server/tree/main/plugins) · [刮削插件与资料来源](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/provider-api-sources.md)
 
 ## 用 Docker Compose 运行
 
@@ -90,11 +90,11 @@ docker compose exec musicfs openssl x509 -in /data/config/tls/server.crt -noout 
 
 如果容器运行在远程 Linux 主机上，可以在自己的电脑执行 `ssh -N -L 8443:127.0.0.1:8443 user@host`，将 `user@host` 换成实际 SSH 登录地址，然后在本机浏览器打开同一网址。
 
-在网页的 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择 `resource://local` 或其子目录，保存即可扫描容器挂载的 `/music/local`。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
+登录后打开 **设置 → 插件管理 → 本地文件读取 → 配置**，在「额外可读目录」中添加标识 `local` 和容器内路径 `/music/local`。然后到 **设置 → 音乐源 → 本地音乐 → 添加本地目录**，选择 `local://local` 或其子目录，保存即可扫描。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
 
-要导入 CD 抓轨，先在插件管理中打开「本地文件读取」配置，添加可读目录，标识填 `albums`，路径填容器内的 `/music/albums`。保存后在「设置抓轨目录」中选择 `resource://albums` 或其子目录。要导入 ASMR 或电台录音，可在本地音乐中选择 `resource://asmr` 或 `resource://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
+要导入 CD 抓轨，先在插件管理中打开「本地文件读取」配置，添加可读目录，标识填 `albums`，路径填容器内的 `/music/albums`。保存后在「设置抓轨目录」中选择 `resource://albums` 或其子目录。要导入 ASMR 或电台录音，在同一插件的「额外可读目录」中分别将 `asmr`、`radio` 映射到 `/music/asmr`、`/music/radio`，再到本地音乐中选择 `local://asmr` 或 `local://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
 
-已有数据卷会保留 `/data/config/server.yaml`。更新时，把旧的本地音乐实例 `permissions.readDirectories` 改为顶层 `resourceLocations`，为每个原授权目录配置一个 `file` 位置并删除该实例的 `permissions`。运行 `docker compose up -d --build --force-recreate` 后，在「音乐源 → 本地音乐」选择要扫描的位置或子目录。[容器配置示例](docker/server.yaml)
+已有数据卷会保留 `/data/config/server.yaml`。升级时记下原有本机音乐目录的标识与容器路径。若由 YAML 指定本地音乐的 `musicRoots`，将其中的本机路径改为 `local://标识`，并移除该实例已废弃的 `permissions` 字段。运行 `docker compose up -d --build --force-recreate` 后，在「本地文件读取」添加可读目录；通过界面管理的扫描根可在「音乐源 → 本地音乐」重新选择。远端位置继续使用 `resourceLocations`。[容器配置示例](docker/server.yaml)
 
 `docker compose down` 停止服务并保留数据，`docker compose up -d` 可再次启动。
 
@@ -117,7 +117,7 @@ cd MusicFS
 | Windows x64（PowerShell） | `./scripts/package.ps1` | `./deploy/musicfs-windows-amd64/start.bat` |
 | Linux x64（Shell） | `sh scripts/package.sh` | `sh deploy/musicfs-linux-amd64/start.sh` |
 
-首次启动后，在发布包的 `configs/server.yaml` 中配置 `resourceLocations` 并重启服务。打开 <http://127.0.0.1:8080>，用启动脚本生成的令牌登录，在 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择音乐文件夹。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录与资源位置配置](docs/packaging-start.md)
+首次启动后，打开 <http://127.0.0.1:8080>，用启动脚本生成的令牌登录。在 **设置 → 插件管理 → 本地文件读取 → 配置 → 额外可读目录** 中添加服务器上的音乐文件夹，然后到 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 选择要扫描的目录。保存后自动扫描，完成后即可在「曲目列表」点播。[首次登录与资源位置配置](docs/packaging-start.md)
 
 ## 客户端与服务端
 

@@ -6,11 +6,10 @@ tlsKey: '/data/config/tls/server.key'
 webRoot: '/web'
 dataRoot: '/data'
 cacheRoot: '/music/online'
-resourceLocations:
-  - {id: local, protocol: file, root: '/music/local'}
-  - {id: albums, protocol: file, root: '/music/albums'}
-  - {id: asmr, protocol: file, root: '/music/asmr'}
-  - {id: radio, protocol: file, root: '/music/radio'}
+# 在「本地文件读取 → 配置 → 额外可读目录」中添加需要导入的挂载目录，如 /music/local。
+# 远程资源可在顶层 resourceLocations 声明。
+# resourceLocations:
+#   - {id: albums, protocol: smb, host: nas.example.net, root: Music, username: reader, passwordEnv: MUSICFS_NAS_PASSWORD}
 storage:
   backend: sqlite
 discovery:
