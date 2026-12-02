@@ -169,7 +169,10 @@ test('an empty output is accepted and assembled Linux launcher is executable', t
 
 test('module dependency manifests are published and updated without touching plugin data', t => {
   const { output, stage } = fixture(t);
-  const manifests = ['sdk/go.mod', 'sdk/go.sum', 'plugins/source/online/go.mod', 'plugins/source/online/go.sum'];
+  const manifests = [
+    'sdk/go.mod', 'sdk/go.sum', 'plugins/resource/httpfile/go.mod',
+    'plugins/source/online/go.mod', 'plugins/source/online/go.sum',
+  ];
   const contents = version => Object.fromEntries(manifests.map(name => [name, version + ': ' + name]));
   publish(stage('one', 'windows', contents('one')), output);
   const runtimeFile = path.join(output, 'plugins/source/online/account.db');
