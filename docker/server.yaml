@@ -29,7 +29,7 @@ plugins:
     instances:
       - instanceId: b2a29f99-13d2-5345-b074-3f41be3cd3b0
         enabled: true
-        permissions: {readDirectories: ['resource://albums']}
+        # 在「本地文件读取」配置中，将 /music/albums 添加为可读目录。
         config: {}
   - pluginId: musicfs.plugin.decoder.ffmpeg
     enabled: true

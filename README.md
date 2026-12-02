@@ -92,7 +92,7 @@ docker compose exec musicfs openssl x509 -in /data/config/tls/server.crt -noout 
 
 在网页的 **设置 → 音乐源 → 本地音乐 → 添加本地目录** 中选择 `resource://local` 或其子目录，保存即可扫描容器挂载的 `/music/local`。在线音源按服务端默认规则将音频保存到 `/music/online/playback/online`。备份时保留 `/data` 数据卷和在线目录，数据库中的下载记录与在线音频文件分别存放在这两处。
 
-要导入 CD 抓轨，可在 CD 专辑插件的目录设置中选择 `resource://albums`。要导入 ASMR 或电台录音，可在本地音乐中选择 `resource://asmr` 或 `resource://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
+要导入 CD 抓轨，先在插件管理中打开「本地文件读取」配置，添加可读目录，标识填 `albums`，路径填容器内的 `/music/albums`。保存后在「设置抓轨目录」中选择 `resource://albums` 或其子目录。要导入 ASMR 或电台录音，可在本地音乐中选择 `resource://asmr` 或 `resource://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
 
 已有数据卷会保留 `/data/config/server.yaml`。更新时，把旧的本地音乐实例 `permissions.readDirectories` 改为顶层 `resourceLocations`，为每个原授权目录配置一个 `file` 位置并删除该实例的 `permissions`。运行 `docker compose up -d --build --force-recreate` 后，在「音乐源 → 本地音乐」选择要扫描的位置或子目录。[容器配置示例](docker/server.yaml)
 
