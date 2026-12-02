@@ -20,7 +20,7 @@
 | [C++ 插件构建约定](native-plugins.md) | 需要 C++ 的插件统一 CMake/C++23；C ABI、构建及制品验证 |
 | [Web 设计](../web/docs/design.md) | 浏览器 UI、能力探测与浏览器播放适配 |
 
-本地音乐来源从「本地文件读取」授权的 `readRoots` 中选择本机音乐目录，引用格式为 `local://标识/子目录`。远程位置由各协议的资源插件按部署配置 `resourceLocations` 提供，引用格式为 `resource://标识/子目录`。来源实例保存所选目录、扫描默认值和监听设置。
+本地音乐来源从「本地文件读取」授权的 `readRoots` 中选择本机音乐目录，引用格式为 `local://标识/子目录`。远程位置由各协议的资源插件从各自 YAML 的 `locations` 提供，引用格式为 `resource://标识/子目录`。来源实例保存所选目录、扫描默认值和监听设置。
 
 「设置 → 插件管理」按资源获取插件展示部署的位置，本地音乐摘要显示已选音乐目录数量。「设置 → 音乐源 → 本地音乐」可以添加、编辑和移除扫描目录。添加时从资源位置的目录树选择。移除后保留磁盘文件与已有曲库记录。
 
@@ -42,7 +42,7 @@ Server 使用结构化日志，默认等级为 `info`，支持 `trace/debug/info
 
 当前 Server / 插件 / 最小 Web 的交付顺序与联合验收见[分阶段实施总览](implementation.md)。本文保持长期契约，具体模块和实现步骤由对应仓库维护。
 
-每个 Server 插件在可信声明中固定一种执行模式。Local Files 的唯一制品是 `musicfs-plugin-local.wasm`，由 Server 在 WASI 沙箱中运行。现有在线来源、CD 专辑、解码、刮削与数据库按各自已注册的原生实现运行。部署文件只配置实例和授权。沙箱插件通过宿主读取配置、实例私有数据库、授权资源和网络目标。FFmpeg、ffprobe、fpcalc 由原生实现按任务调用。[执行与授权](../server/docs/plugins/execution.md) · [模块图](diagrams/server-plugin-sdk.puml)
+每个 Server 插件在可信声明中固定一种执行模式。Local Files 的唯一制品是 `plugins/musicfs.plugin.source.localfiles.wasm`，由 Server 在 WASI 沙箱中运行。现有在线来源、CD 专辑、解码、刮削与数据库按各自已注册的原生实现运行。部署文件只配置实例和授权。沙箱插件通过宿主读取配置、实例私有数据库、授权资源和网络目标。FFmpeg、ffprobe、fpcalc 由原生实现按任务调用。[执行与授权](../server/docs/plugins/execution.md) · [模块图](diagrams/server-plugin-sdk.puml)
 
 Server 校验插件提供的 `id`、多语言 `name` 和 `description`、`type[]` 和 `execution`。角色握手还声明可调用的业务方法。管理员可单独设置实例显示名，管理接口提供只读执行模式。
 

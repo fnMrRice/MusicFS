@@ -21,6 +21,12 @@ if [ ! -f "$config/server.yaml" ]; then
     cp /opt/musicfs/server.yaml "$stage/server.yaml"
     ln "$stage/server.yaml" "$config/server.yaml" || [ -f "$config/server.yaml" ]
 fi
+mkdir -p /data/plugin-config
+ffmpeg_config=musicfs.plugin.decoder.ffmpeg.yaml
+if [ ! -f "/data/plugin-config/$ffmpeg_config" ]; then
+    cp "/opt/musicfs/$ffmpeg_config" "$stage/$ffmpeg_config"
+    ln "$stage/$ffmpeg_config" "/data/plugin-config/$ffmpeg_config" || [ -f "/data/plugin-config/$ffmpeg_config" ]
+fi
 if [ ! -f "$config/admin-token" ]; then
     musicfs token > "$stage/admin-token"
     ln "$stage/admin-token" "$config/admin-token" || [ -f "$config/admin-token" ]

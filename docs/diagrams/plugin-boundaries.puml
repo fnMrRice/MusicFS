@@ -31,7 +31,7 @@ rectangle "Server 主进程及可信原生组件" as Server {
 }
 
 rectangle "WASI 沙箱" as Workers {
-  component "本地音乐来源\nmusicfs-plugin-local.wasm" as Worker
+  component "本地音乐来源\nplugins/musicfs.plugin.source.localfiles.wasm" as Worker
 }
 
 component "受控外部工具\nFFmpeg / ffprobe / fpcalc" as Tools

@@ -18,8 +18,8 @@ COPY server/ ./
 # 正式发布时可传入 Server 的 scripts/pluginversions 输出。
 ARG MUSICFS_PLUGIN_LDFLAGS
 RUN GOOS=wasip1 GOARCH=wasm go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w ${MUSICFS_PLUGIN_LDFLAGS}" \
-    -o /out/musicfs-plugin-local.wasm ./plugins/source/localfiles/cmd/musicfs-plugin-local \
-    && digest="$(sha256sum /out/musicfs-plugin-local.wasm)" \
+    -o /out/plugins/musicfs.plugin.source.localfiles.wasm ./plugins/source/localfiles/cmd/musicfs-plugin-local \
+    && digest="$(sha256sum /out/plugins/musicfs.plugin.source.localfiles.wasm)" \
     && go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w ${MUSICFS_PLUGIN_LDFLAGS} -X github.com/fnMrRice/MusicFS-server/sdk/bundledplugin.LocalFilesWasmSHA256=${digest%% *}" \
     -o /out/musicfs ./src/app/musicfs
 
@@ -30,10 +30,11 @@ RUN apk add --no-cache ca-certificates curl ffmpeg openssl \
     && mkdir -p /data/config /music/local /music/albums /music/asmr /music/radio /music/online \
     && chown -R musicfs:musicfs /data /music/online
 COPY --from=server /out/musicfs /usr/local/bin/musicfs
-COPY --from=server /out/musicfs-plugin-local.wasm /usr/local/bin/musicfs-plugin-local.wasm
+COPY --from=server /out/plugins/musicfs.plugin.source.localfiles.wasm /usr/local/plugins/musicfs.plugin.source.localfiles.wasm
 COPY --from=web /build/web/dist/ /web/
 COPY server/LICENSE /opt/musicfs/licenses/server
 COPY web/LICENSE /opt/musicfs/licenses/web
+COPY docker/musicfs.plugin.decoder.ffmpeg.yaml /opt/musicfs/
 COPY docker/server.yaml /opt/musicfs/server.yaml
 COPY --chmod=0555 docker/entrypoint.sh /usr/local/bin/musicfs-entrypoint
 ENV HOME=/data

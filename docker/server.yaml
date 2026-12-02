@@ -7,32 +7,7 @@ webRoot: '/web'
 dataRoot: '/data'
 cacheRoot: '/music/online'
 # 在「本地文件读取 → 配置 → 可读目录」中添加需要导入的挂载目录，如 /music/local。
-# 远程资源可在顶层 resourceLocations 声明。
-# resourceLocations:
-#   - {id: albums, protocol: smb, host: nas.example.net, root: Music, username: reader, passwordEnv: MUSICFS_NAS_PASSWORD}
 storage:
   backend: sqlite
 discovery:
   enabled: false
-# 宿主按随包插件声明装配其唯一实现。
-pluginBundle: ''
-plugins:
-  - pluginId: musicfs.plugin.source.localfiles
-    enabled: true
-    instances:
-      - instanceId: b1548e96-3081-5c9c-8376-bf290e369d51
-        enabled: true
-        config: {}
-  - pluginId: musicfs.plugin.content.cd_album
-    enabled: true
-    instances:
-      - instanceId: b2a29f99-13d2-5345-b074-3f41be3cd3b0
-        enabled: true
-        # 在「本地文件读取」配置中，将 /music/albums 添加为可读目录。
-        config: {}
-  - pluginId: musicfs.plugin.decoder.ffmpeg
-    enabled: true
-    instances:
-      - instanceId: 16b003e5-1bab-52bb-be10-0e83ec1c40ea
-        enabled: true
-        config: {ffmpegPath: '/usr/bin/ffmpeg', ffprobePath: '/usr/bin/ffprobe'}

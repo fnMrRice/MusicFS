@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 const documents = new Set([
   'LICENSE', 'go.mod', 'go.sum', 'README.md', 'START.md', 'release.json',
   'web-source.json', 'start.bat', 'start.sh', 'configs/server.example.yaml',
-  'configs/server.schema.json', 'scripts/scan.ps1', 'deploy/Dockerfile',
+  'configs/server.schema.json', 'configs/plugin.schema.json', 'scripts/scan.ps1', 'deploy/Dockerfile',
   'deploy/compose.example.yaml', 'deploy/server.container.example.yaml',
   'deploy/nginx.example.conf', 'src/metadata/identification/fingerprint/REFERENCES.md',
   // Retain the previous path so an upgrade can validate and remove old managed files.
@@ -22,7 +22,7 @@ function managed(name) {
       name.split('/').some(part => !part || part === '.' || part === '..' || /[. ]$/.test(part))) {
     throw new Error('Invalid build path: ' + name);
   }
-  if (!documents.has(name) && !/^(bin|web|licenses)\/.+/.test(name)) {
+  if (!documents.has(name) && !/^plugins\/[a-zA-Z0-9][a-zA-Z0-9_-]*(?:\.[a-zA-Z0-9_-]+)*\.wasm$/.test(name) && !/^(bin|web|licenses)\/.+/.test(name)) {
     throw new Error('Unmanaged build path: ' + name);
   }
   return name;

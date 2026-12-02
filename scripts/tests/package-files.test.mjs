@@ -31,6 +31,7 @@ function fixture(t) {
     const contents = {
       'release.json': JSON.stringify({ os: platform, arch: 'amd64', version }),
       ['bin/musicfs' + (platform === 'windows' ? '.exe' : '')]: 'Executable ' + version,
+      'plugins/musicfs.plugin.source.localfiles.wasm': 'Module ' + version,
       'web/index.html': '<html>' + version + '</html>',
       ['web/assets/' + version + '.js']: 'Asset ' + version,
       'configs/server.example.yaml': 'example: ' + version + '\n',

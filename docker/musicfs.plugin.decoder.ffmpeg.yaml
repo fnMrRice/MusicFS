@@ -1,0 +1,6 @@
+instances:
+  - instanceId: 16b003e5-1bab-52bb-be10-0e83ec1c40ea
+    enabled: true
+    config:
+      ffmpegPath: /usr/bin/ffmpeg
+      ffprobePath: /usr/bin/ffprobe

@@ -8,7 +8,7 @@ package "Server 仓库（私有）" {
     component "受信任内置装配\n每实例 / 任务独立上下文" as builtin
   }
   component "独立 Go SDK\n协议 / DTO / 校验 / Provider\ninprocess / tagformat / contenttransform" as sdk
-  component "本地音乐来源\nmusicfs-plugin-local.wasm" as sandbox
+  component "本地音乐来源\nplugins/musicfs.plugin.source.localfiles.wasm" as sandbox
   component "CD 专辑 / 解码 / 刮削\nSQLite / 转码实现" as local
   component "analysis/chromaprint / tags/flac\nmatching/standard / transform/thumbnail" as algorithms
   package "独立在线插件 Go 模块" {

@@ -82,7 +82,8 @@ sh scripts/package.sh --skip-install
 
 ```text
 musicfs-windows-amd64/
-  bin/                         musicfs.exe 与 musicfs-plugin-local.wasm
+  bin/                         musicfs.exe
+  plugins/                     musicfs.plugin.source.localfiles.wasm
   web/                         Web 静态文件
   configs/server.example.yaml  安装配置示例
   configs/server.schema.json   配置 Schema
@@ -106,7 +107,7 @@ Linux 包内程序没有 `.exe` 后缀，启动入口为 `start.sh`。新版只�
 
 插件启动时自动发现，配置齐全且未显式禁用的实例自动启动；缺少音乐目录或工具路径的实例显示 `pending_configuration`，不阻止 Web 打开。已有 `enabled: false` 继续生效。
 
-本地音乐默认没有选定的导入目录。在「设置 → 插件管理 → 本地文件读取 → 配置」的可读目录中添加服务器目录，远程位置则在服务端 YAML 的 `resourceLocations` 中配置。随后在「设置 → 音乐源 → 本地音乐」选择要扫描的位置或子目录。插件管理中，本地文件读取显示已授权的目录标识，远程资源插件显示所配置的位置，本地音乐显示已选扫描目录。各目录的名称、递归与隐藏项设置保存到服务端数据库。[启动说明](packaging-start.md) · [Server 插件配置](../server/docs/plugins/plugin-configuration.md)
+本地音乐默认没有选定的导入目录。在「设置 → 插件管理 → 本地文件读取 → 配置」的可读目录中添加服务器目录，远程位置则在对应读取插件 YAML 的 `locations` 中配置。随后在「设置 → 音乐源 → 本地音乐」选择要扫描的位置或子目录。插件管理中，本地文件读取显示已授权的目录标识，远程资源插件显示所配置的位置，本地音乐显示已选扫描目录。各目录的名称、递归与隐藏项设置保存到对应插件的 YAML 文件。[启动说明](packaging-start.md) · [Server 插件配置](../server/docs/plugins/plugin-configuration.md)
 
 ## 验证记录
 

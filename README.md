@@ -94,7 +94,8 @@ docker compose exec musicfs openssl x509 -in /data/config/tls/server.crt -noout 
 
 要导入 CD 抓轨，先在插件管理中打开「本地文件读取」配置，添加可读目录，标识填 `albums`，路径填容器内的 `/music/albums`。保存后在「设置抓轨目录」中选择 `resource://albums` 或其子目录。要导入 ASMR 或电台录音，在同一插件的「可读目录」中分别将 `asmr`、`radio` 映射到 `/music/asmr`、`/music/radio`，再到本地音乐中选择 `local://asmr` 或 `local://radio`。然后在作品详情页点击「导入 CD 抓轨」或「导入本地副本」，选中作品文件夹并确认导入。
 
-已有数据卷会保留 `/data/config/server.yaml`。升级时记下原有本机音乐目录的标识与容器路径。若由 YAML 指定本地音乐的 `musicRoots`，将其中的本机路径改为 `local://标识`，并移除该实例已废弃的 `permissions` 字段。运行 `docker compose up -d --build --force-recreate` 后，在「本地文件读取」添加可读目录；通过界面管理的扫描根可在「音乐源 → 本地音乐」重新选择。远端位置继续使用 `resourceLocations`。[容器配置示例](docker/server.yaml)
+已有数据卷会保留 `/data/config/server.yaml`。升级前停服，把 `plugins[].instances` 移入 `/data/plugin-config/<插件ID>.yaml` 的顶层 `instances`。将 SMB、NFS、FTP、WebDAV、HTTP(S) 位置按协议分配给对应读取插件的 `locations`，并删除宿主的 `resourceLocations`。本机目录在「本地文件读取」的可读目录中授权，本地音乐使用 `local://标识` 选择扫描根。之前通过界面存入数据库的扫描选择需在升级后重新选择。[容器配置示例](docker/server.yaml) · [插件配置示例](server/docs/plugins/plugin-configuration.md)
+
 
 `docker compose down` 停止服务并保留数据，`docker compose up -d` 可再次启动。
 

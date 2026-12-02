@@ -4,7 +4,7 @@
 
 ## 1. 当前架构是否支持
 
-每个 Server 插件在可信声明中固定一种执行模式。Local Files 的唯一制品是 `musicfs-plugin-local.wasm`，由 Server 在 WASI 沙箱中运行。现有在线来源、CD 专辑、解码、刮削与数据库按各自已注册的原生实现运行。新增 ID、角色或宿主方法需要在 Server 注册并审核。FFmpeg 等外部工具按任务执行。[执行与授权](../server/docs/plugins/execution.md)
+每个 Server 插件在可信声明中固定一种执行模式。Local Files 的唯一制品是 `plugins/musicfs.plugin.source.localfiles.wasm`，由 Server 在 WASI 沙箱中运行。现有在线来源、CD 专辑、解码、刮削与数据库按各自已注册的原生实现运行。新增 ID、角色或宿主方法需要在 Server 注册并审核。FFmpeg 等外部工具按任务执行。[执行与授权](../server/docs/plugins/execution.md)
 
 桌面播放器采用 Rust/egui。以下 Rust Plugin Host 与 C ABI 属于后续规划。原生插件直接加载动态库，在同一原生宿主进程中运行，不采用插件 worker 或独立音频引擎进程。Windows 使用 DLL，其他目标平台使用 dylib/so。Client 不提供插件卸载，所有已加载库保留至进程退出，插件启停、更新和回滚统一重启生效。声明式主题不必包装为 DLL。
 
