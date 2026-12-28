@@ -45,8 +45,7 @@ if [ ! -s "$config/tls/server.crt" ] || [ ! -s "$config/tls/server.key" ]; then
 fi
 
 MUSICFS_ACCESS_TOKEN=$(cat "$config/admin-token")
-# Both server credential names refer to the same persisted login token.
-export MUSICFS_ACCESS_TOKEN MUSICFS_ADMIN_TOKEN="$MUSICFS_ACCESS_TOKEN"
+export MUSICFS_ACCESS_TOKEN
 rm -rf "$stage"
 trap - EXIT
 exec musicfs "$@"

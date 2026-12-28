@@ -1,5 +1,6 @@
 **
 !docker/entrypoint.sh
+!docker/musicfs.plugin.decoder.ffmpeg.yaml
 !docker/server.yaml
 !server/go.mod
 !server/go.sum
