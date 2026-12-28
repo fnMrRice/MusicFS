@@ -129,4 +129,4 @@ cd MusicFS
 | [MusicFS-android](https://github.com/fnMrRice/MusicFS-android) | 手机、平板和 Android TV 共用一个应用，支持局域网发现、后台播放、锁屏与耳机控制、电视遥控器操作。Android 14 及以上可向兼容 USB DAC 请求 bit-perfect 输出。 |
 | [MusicFS-client](https://github.com/fnMrRice/MusicFS-client) | Rust 原生桌面播放器，提供迷你播放器、同步桌面歌词、系统媒体控制和托盘菜单。[各平台验证记录](https://github.com/fnMrRice/MusicFS-client/blob/main/docs/validation/desktop.md) |
 
-本仓库记录各端的子模块版本，维护[跨端架构](docs/architecture.md)与[实施进度](docs/implementation.md)。本项目几乎完全由 AI 生成。[许可证（GPLv3）](LICENSE)
+本仓库记录各端的子模块版本，维护[跨端架构](docs/architecture.md)、[实施进度](docs/implementation.md)与[性能和压力测试指南](docs/performance.md)。本项目几乎完全由 AI 生成。[许可证（GPLv3）](LICENSE)
