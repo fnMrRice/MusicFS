@@ -1,16 +1,14 @@
 # MusicFS 分阶段实施总览
 
-平台账号增量已接入 Server / Worker / Web，三个在线源统一要求平台登录，网易云查询迁移至带会话的 EAPI、QQ 搜索迁移至桌面 RPC；网易云、QQ 二维码创建实测通过，完整用户授权与 Apple 实号登录待验收，详见[平台登录说明](../server/docs/providers/platform-login.md)。下文原阶段交付状态不包含此待验收增量。
+当前能力以各端实现与[验收记录](../server/docs/validation/README.md)为准。下文 P0—P8 记录最初的交付依赖和验收条件。
 
-Server 当前范围包括本地/NCM 播放、识别、媒体与受限写回、账号资料接口、推荐、歌单及人工时间对齐恢复，以及备份、安装和生命周期协议。专题说明见[文档导航](../server/docs/README.md)，剩余验证见[待验收清单](../server/docs/validation/README.md)与[Web 兼容记录](../web/docs/compatibility.md)。平台真实账号仍待验收，完整在线音频尚未实现；下文阶段编号仅用于说明交付依赖。
+Server 已接入本地音乐、[NCM](../server/docs/playback/ncm.md)、曲库管理、资料补全、歌单、播放恢复与备份。网易云可以按账号权益请求完整音轨，Bilibili 支持公开音轨。QQ 音乐已接入登录与服务端曲目搜索，Apple Music 已接入账号授权。三个账号平台的真实授权与权益仍需逐一验收。[在线来源](../server/docs/providers/online.md) · [平台登录](../server/docs/providers/platform-login.md) · [Web 兼容记录](../web/docs/compatibility.md)
 
-后续授权的本地 NCM 插件已完成独立解密、扫描及最简 Web 接入，沿用既有鉴权与播放协议；参考来源、配置和验收边界见 [NCM 插件说明](../server/docs/playback/ncm.md)。该增量不代表网易云在线 Provider 或账号功能已经实现。
-
-[YAML 配置](../server/docs/operations/configuration.md)支持严格校验、修订保存与恢复，旧 JSON 配置不兼容；普通插件可动态启用和应用设置，停用保存后重启生效，详见[插件管理](../server/docs/plugins/plugin-management.md)。
+[宿主配置](../server/docs/operations/configuration.md)和[各插件 YAML](../server/docs/plugins/plugin-configuration.md)分别保存部署参数与实例设置。安装、移除、启用和禁用在重启后生效，具体操作见[插件管理](../server/docs/plugins/plugin-management.md)。
 
 ## 1. 本期范围与阅读入口
 
-2026-10-21 插件增量：按[跨端插件边界](plugin-boundaries.md)拆分可替换能力；Server 官方内置插件统一在主进程运行，新增指纹、FLAC 标签、标准评分及缩略图插件，显式外部模式保留兼容进程入口。Client 单进程原生动态库及 [CMake/C++23](native-plugins.md) 接入仍待实施。各接口、算法与平台制品分别验证，不代表任意第三方插件已开放；本增量不改写下文历史阶段记录。
+Server 按插件声明选择执行方式。本地音乐来源在 WASI 沙箱中运行，经宿主访问已授权的资源。在线来源、CD 专辑、解码、刮削和数据库使用原生实现。桌面端原生动态库和 [CMake/C++23](native-plugins.md) 接入仍待实施。[跨端插件边界](plugin-boundaries.md)
 
 桌面端采用 Rust 原生界面，使用 egui/eframe 维护窗口，接入 `nativeHttp` 并通过本机设备播放。迷你播放器和歌词窗口共用原生播放时钟。曲库、收藏和歌单使用逻辑曲目 ID，可跟随默认来源或固定一个版本。桌面端支持按来源搜索、检查重复录音、合并专辑曲目，以及在本机系统凭据库保存当前登录。音乐源、插件、播放处理和声道输出可在原生设置页管理。[桌面实现方案](../client/docs/implementation.md) · [桌面验收记录](../client/docs/validation/desktop.md)。
 
@@ -23,7 +21,7 @@ Server 已确定使用 Go。源码采用用户指定布局：各实现仓库的 
 | [跨端架构](architecture.md) | 长期共同约束；实现计划不得放宽身份、授权和恢复规则 |
 | [文档导航](../server/docs/README.md) | Go 工程、配置、存储、任务、扫描、流交付与后续能力 |
 | [Server 插件实施](../server/docs/plugins/plugin-architecture.md) | 插件协议、宿主、Local Files、音频处理、Scraper 与平台适配 |
-| [Web 实施](../web/docs/implementation.md) | 文件列表、原生播放控件和最小错误/定位交互 |
+| [Web 实施](../web/docs/implementation.md) | 浏览器曲库、播放、歌单、元数据与来源管理 |
 | [Client 实施](../client/docs/implementation.md) | Rust 原生界面与播放核心、动态插件设计、平台集成与独立 C0—C7 验收 |
 | [Android 架构与实施顺序](../android/docs/architecture.md) | 手机、平板与 Android TV 已接入曲库和原生播放服务，各设备按场景验收。 |
 

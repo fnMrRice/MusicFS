@@ -15,13 +15,13 @@
 
 ## 加入音乐
 
-安装包示例在插件和实例两层显式设置 `enabled: true`，配置齐全后启动；缺少音乐目录或工具路径时显示 `pending_configuration`，页面仍可打开。已有配置会保留：显式列出的插件或实例省略 `enabled` 与设为 `false` 都表示禁用。若「设置 → 插件管理」显示本地音乐禁用，停止服务，在 `configs/server.yaml` 中将插件及其实例两层开关设为 `enabled: true`，再启动、添加目录和扫描；只删除开关字段不会启用。
+首次启动时，Server 自动发现随包插件。缺少目录或工具路径的实例显示 `pending_configuration`，可以先登录 Web 配置。已禁用的插件或实例需要在「设置 → 插件管理」启用并重启服务。宿主配置在 `configs/server.yaml`，每个插件的实例列表在 `<dataRoot>/plugin-config/<插件ID>.yaml` 的 `instances` 中。安装包默认使用 `data/plugin-config/`。
 
 本地音乐目录使用以下流程：
 
 1. 在「设置 → 插件管理 → 本地文件读取 → 配置 → 可读目录」添加目录，例如标识 `collection`、服务器路径 `D:/Music`。保存后，普通本地音乐可以选择 `local://collection`。远程位置使用对应读取插件 YAML 的 `locations`，重启服务后以 `resource://位置ID` 出现。升级已有部署时，将原先用于扫描的本机路径添加到可读目录，再重新选择扫描根。
-2. 使用管理员账号打开 Web「设置 → 音乐源」，点击「本地音乐」标题右侧的「添加本地目录」。弹窗目录树只能展开并选择允许访问的根或子目录；已添加目录显示在标题下方，每行右侧用减号删除、用编辑修改该目录的名称与查找设置。递归启用时默认不限深度；「高级选项」内勾选「限制递归深度」后可编辑数字，未限制或填 0 表示全部递归。默认跳过点开头及 Windows 隐藏项，并遵循 .nomedia 跳过标记所在目录及子树。配置保存到 Server 数据库，不回写 YAML；添加或编辑成功后自动扫描。删除目录配置不删除文件或撤销访问授权。也可使用目录浏览与配置 API，完整示例见源码仓库的 [插件配置说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/plugin-configuration.md)。
-3. 自动扫描所有已添加目录并沿用各目录的查找设置，页面显示排队、扫描进度和结果；完成后刷新曲库，可直接返回「曲目列表」查看。需要重新扫描时，点击「音乐源 → 本地音乐」标题行的「扫描音乐」。扫描中不能重复提交，刷新页面后可继续查看当前任务；连接异常时点击「继续确认扫描结果」，不会另建重复任务。尚未添加目录或本地音乐未就绪时，先按页面提示完成配置。
+2. 打开「设置 → 音乐源 → 本地音乐 → 添加本地目录」，选择已授权的根或子目录，设置名称和查找选项。默认递归全部子目录，跳过隐藏项和带 `.nomedia` 标记的目录。可在「高级选项」限制深度，0 表示不限。保存后 Web 自动发起扫描。扫描根与查找选项写入 `musicfs.plugin.source.localfiles.yaml`。删除扫描目录会保留文件和原有读取授权。
+3. 扫描完成后打开「曲目列表」。要重新读取歌曲信息、封面和歌词，点击目录行的「刷新」。标题行的「刷新」会为每个目录分别提交任务，可在任务队列查看进度。手动选定的资料会保留。[目录授权与插件配置](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/plugins/plugin-configuration.md)
 
 也可使用包内脚本。Windows 扫描示例（启动时未使用外部环境变量令牌）：
 
@@ -42,8 +42,19 @@ $env:MUSICFS_ACCESS_TOKEN = (Get-Content ./configs/access-token.txt -Raw).Trim()
 
 点击曲目名称旁的播放图标或曲目名称即可播放，底部播放器控制暂停与进度。「播放全部」需等完整列表读取结束才可用。
 
-当前原流路径支持兼容 WAV 及已识别容器、编码的 MP3；FLAC 等格式走 FFmpeg 处理。首次扫描未配置 ffprobe 时，MP3 也可能缺少格式信息而无法进入原流路径。先安装 FFmpeg/ffprobe，在 `configs/server.yaml` 的 `musicfs.plugin.decoder.ffmpeg` 实例中填写 `config.ffmpegPath` 和 `config.ffprobePath`，并确认插件与实例两层均为 `enabled: true`。这两个外部工具不包含在包中。重启后手动扫描一次以补齐格式和时长信息。
+客户端支持源格式时，PCM16 WAV、MP3 和原生 FLAC 可直接播放。启用 `musicfs.plugin.decoder.ncm` 及其实例后，NCM 内的 MP3 和 FLAC 也可按客户端能力直接交付。需要转码或补充格式探测时，请另行安装 FFmpeg 和 ffprobe。
 
-本地 NCM 还需要启用 `musicfs.plugin.decoder.ncm` 插件及其实例；内部 MP3 可解密播放，内部 FLAC 需要 FFmpeg 处理。NCM 和本地歌词/封面插件无需 FFmpeg 即可启动，具体媒体操作仍取决于格式和工具配置。可在「设置 → 插件管理」查看插件是否可用。
+停服后在 `data/plugin-config/musicfs.plugin.decoder.ffmpeg.yaml` 填写两个工具的实际路径。已有实例请保留原 `instanceId`，只更新对应配置。下面使用 Linux 路径，Windows 可填写 `D:/Tools/ffmpeg/bin/ffmpeg.exe` 和同目录的 `ffprobe.exe`。
 
-`webRoot` 已指向 `../web`，插件程序指向 `../bin`，无需另外运行 Web 服务。如端口被占用，修改 `listen` 和 `allowedOrigins`，然后打开新地址。安装包不含 `docs/`，其他说明见源码仓库的 [配置说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/operations/configuration.md)、[NCM 说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/playback/ncm.md)和[部署说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/operations/deployment.md)。远程访问需配置 TLS；默认启动脚本面向本机运行。
+```yaml
+instances:
+  - instanceId: 16b003e5-1bab-52bb-be10-0e83ec1c40ea
+    enabled: true
+    config:
+      ffmpegPath: /usr/bin/ffmpeg
+      ffprobePath: /usr/bin/ffprobe
+```
+
+重启后在「设置 → 插件管理」检查 FFmpeg 实例状态，按需刷新已有目录的元数据。
+
+`webRoot` 已指向 `../web`，无需另外运行 Web 服务。如端口被占用，修改 `listen` 和 `allowedOrigins`，然后打开新地址。安装包不含 `docs/`，其他说明见源码仓库的 [配置说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/operations/configuration.md)、[NCM 说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/playback/ncm.md)和[部署说明](https://github.com/fnMrRice/MusicFS-server/blob/main/docs/operations/deployment.md)。远程访问需配置 TLS；默认启动脚本面向本机运行。
